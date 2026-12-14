@@ -203,3 +203,15 @@ body:after{content:'Rotate your device for a larger view';font:13px monospace;po
  .body .actions{align-items:center}
 }
 
+
+/* Keep the picture and click plane registered above the inventory bar. */
+#stage.playing :is(#world,#spots){transform:translateY(-1.6%)}
+#stage.lowFloor.playing :is(#world,#spots){transform:translateY(-5.4%)}
+@container (max-width:900px){
+ #stage.playing :is(#world,#spots){transform:translateY(-3.2%)}
+ #stage.lowFloor.playing :is(#world,#spots){transform:translateY(-7%)}
+}
+#spots .spot.enroute .dot,#spots .spot.enroute .tag{display:block}
+#spots .spot.enroute .tag{color:var(--ice);border-color:var(--ice)}
+#spots .spot.enroute .dot{background:var(--ice)}
+

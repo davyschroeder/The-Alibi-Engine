@@ -33,6 +33,8 @@ const btn=(a,t,cl='action',extra='')=>`<button class="${cl}" data-a="${a}" ${ext
 const sym=(a,i,n,cl='square')=>btn(a,icon(i),cl,`aria-label="${n}" title="${n}"`);
 const row=content=>`<div class="row">${content}</div>`;
 const actions=content=>`<div class="actions">${content}</div>`;
+// Put name tags above the head rather than across the eyes.
+const nameTops={len:22,doctor:18,inez:15,oren:43,ruth:15,kit:31,rin:23,pax:20,sui:28,priest:18,finch:23,voss:25};
 const pic=i=>`<canvas class="portrait" data-face="${i}" width="145" height="145"></canvas>`;
 const itemPic=id=>`<canvas data-item="${id}" width="20" height="20"></canvas>`;
 const choice=(s,k,i)=>btn(k,`<b>0${i+1}</b> ${s}`,'choice');
@@ -41,7 +43,7 @@ const tip=s=>`<div class="tip">${s}</div>`;
 function paintArt(){
   for(const canvas of stage.querySelectorAll('[data-face]')){
     const i=+canvas.dataset.face,b=bitmap(i>8?'cast':'portraits');
-    const draw=()=>{let w=b.naturalWidth/3;canvas.getContext('2d').drawImage(b,(i%3)*w+2,Math.floor(i%9/3)*w+2,w-4,w-4,0,0,145,145)};
+    const draw=()=>startPortrait(canvas,i,b);
     if(b.naturalWidth)draw();else b.addEventListener('load',draw,{once:true})
   }
   for(const canvas of stage.querySelectorAll('[data-item]')){
@@ -71,7 +73,9 @@ function message(s){
   if(s)timer=setTimeout(()=>t.textContent='',3600)
 }
 function checkpoint(){
-  if(!titleMode)canStore=saveAs('auto',state)
+  if(!titleMode){
+    state.pose={x:px,dir,attention};canStore=saveAs('auto',state)
+  }
 }
 function refresh(){
   checkpoint();
@@ -91,7 +95,7 @@ function applySettings(){
 }
 function fade(){const v=$('#veil');v.classList.remove('go');void v.offsetWidth;v.classList.add('go')}
 function title(){
-  stopWalk();minigame=null;announce=[];back='';titleMode=true;modal='';selected='';showScan=false;menuIndex=0;message('');
+  stopWalk();stage.classList.remove('lowFloor','playing');minigame=null;announce=[];back='';titleMode=true;modal='';selected='';showScan=false;menuIndex=0;message('');
   sound.scene(-1);spots.innerHTML=hud.innerHTML='';const commands=[];
   if(read('auto'))commands.push(['resume','Continue']);
   commands.push(['new','New Game']);
@@ -109,8 +113,13 @@ function title(){
   })
 }
 function begin(data){
-  state=data||fresh();state.drafts??={};minigame=null;back='';announce=[];titleMode=false;modal='';ui.innerHTML='';showScan=false;selected='';message('');pair=[];deduction=-1;
-  resetActor();fade();sound.scene(state.room);if(!data)act('intro');refresh();
+  stage.classList.add('playing');state=data||fresh();state.drafts??={};minigame=null;back='';announce=[];titleMode=false;modal='';ui.innerHTML='';showScan=false;selected='';message('');pair=[];deduction=-1;
+  resetActor();
+  if(Number.isFinite(state.pose?.x)){
+    px=goal=reachable(state.room,state.pose.x);dir=state.pose.dir===-1?-1:1;
+    attention=state.pose.attention||''
+  }
+  fade();sound.scene(state.room);if(!data)act('intro');refresh();
 }
 function travel(n){
   if(!state.opened.includes(n))return;
@@ -120,6 +129,7 @@ function travel(n){
 }
 function displayHUD(){
   const n=state.room,chapter=actNo(),hasHud=!state.chat&&!state.end;
+  stage.classList.toggle('lowFloor',n>=22);
   if(!hasHud){hud.innerHTML=spots.innerHTML='';return}
   leadKeys=new Set(settings.markers?steps().map(s=>s[0]):[]);
   const oldScroll=$('.bag')?.scrollLeft||0;
@@ -133,7 +143,8 @@ function displayHUD(){
   spots.className=showScan?'reveal':'';
   spots.innerHTML=areas[n].map(([id,label,x,y,w,h])=>{
     const lead=isLead(id),sx=Math.min(100-w,Math.max(0,x-w/2)),sy=Math.min(90-h,Math.max(0,y-h/2));
-    return btn('spot:'+id,`<span class="dot"></span><span class="tag" style="transform:translateX(${Math.max(-2,Math.min(2,x<10?2:x>90?-2:0))}cqw)">${label}</span>`,'spot '+(lead?'lead':state.seen[id]?'done':'look'),`style="left:${sx}%;top:${sy}%;width:${w}%;height:${h}%" aria-label="${label}" data-tip="${label}"`)
+    const lift=nameTops[id]===undefined?'':('top:'+((nameTops[id]-sy)*100/h)+'%;');
+    return btn('spot:'+id,`<span class="dot"></span><span class="tag" style="${lift}transform:translateX(${Math.max(-2,Math.min(2,x<10?2:x>90?-2:0))}cqw)">${label}</span>`,'spot '+(lead?'lead':state.seen[id]?'done':'look'),`style="left:${sx}%;top:${sy}%;width:${w}%;height:${h}%" aria-label="${label}" data-tip="${label}"`)
   }).join('');
   hud.inert=spots.inert=!!modal;
   focusText()
@@ -438,6 +449,9 @@ async function fullscreen(){
   try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen()}
   catch{message('Fullscreen is unavailable in this browser.')}
 }
+function markTarget(id){
+  $('[data-a="spot:'+id+'"]')?.classList.add('enroute')
+}
 function command(a){
   const [k,v]=a.split(':');sound.boot();if(k!=='play')sound.play('click');
   if(k==='advance'){advance();return}
@@ -447,6 +461,8 @@ function command(a){
   if(k==='spot'){
     const n=state.room,x=areas[n].find(q=>q[0]===v)[2]*8.32;
     const dest=standBy(v,x);
+    spots.querySelector?.('.enroute')?.classList.remove('enroute');
+    markTarget(v);
     approach(dest,()=>{
       dir=x>px?1:-1;hover='';attention=v;
       interact(v,selected);refresh()
@@ -464,13 +480,13 @@ function command(a){
     case 'revisit':state.end='';begin(state);return;
     case 'load':if(v)begin(read('slot'+v));else openPanel('load');return;
     case 'save':if(read('slot'+v))panel('overwrite','Overwrite slot 0'+v+'?','Manual save',actions(btn('write:'+v,'Overwrite','action primary')+btn('close','Cancel')),'small','slots');else command('write:'+v);return;
-    case 'write':{
+    case 'write':{checkpoint();
       const saved=saveAs('slot'+v,state);openPanel('slots');
       $('.panel .kicker').textContent=saved?'Saved in slot 0'+v:'Saved for this tab only.';return}
     case 'item':chooseItem(v);return;
     case 'locate':
       modal=back='';ui.innerHTML='';showScan=true;selected='';refresh();
-      hover=v;$('[data-a="spot:'+v+'"]')?.focus?.({preventScroll:true});return;
+      hover=v;markTarget(v);$('[data-a="spot:'+v+'"]')?.focus?.({preventScroll:true});return;
     case 'go':travel(+v);refresh();return;
     case 'scan':showScan=!showScan;refresh();return;
     case 'book':bookTab='leads';deduction=-1;pair=[];openPanel('book');return;

@@ -143,10 +143,10 @@ const heights=[274,245,248,223,248,218,237,196,251,217,313,232,299,213,218,243,2
 // Foreground silhouettes are cut from the same plate, in the same coordinate
 // system. No duplicate art, no second scaling pass. Draw over shadow and coat.
 const foreground={
-  1:[[0,284,228,265,228,289,164,309,164,378,0,440]],
+
   4:[[0,352,55,352,59,338,83,338,86,355,166,355,188,365,204,367,211,362,260,362,267,387,249,468,0,468]],
   8:[[0,299,166,296,216,306,237,380,220,413,0,435]],
-  10:[[0,314,99,311,99,368,143,396,194,449,194,468,0,468]],
+
   12:[[0,279,485,279,480,321,498,321,498,335,512,335,512,327,552,327,552,310,618,310,618,361,659,363,659,468,0,468]],
   14:[[0,328,21,328,38,355,38,376,230,376,248,394,248,468,0,468]],
   16:[[0,353,101,365,154,337,191,362,229,356,239,411,0,445],[687,367,753,367,753,294,832,293,832,468,690,468]],
@@ -178,7 +178,7 @@ function reachable(room,x){
 }
 // Give each speaker room, including desks shared with someone else's hotspot.
 const marks={
-  len:347,crate:336,locker:566,soda:666,doctor:568,inez:230,piano:275,ash:253,
+  phone:635,pc:263,len:347,crate:336,locker:566,soda:666,doctor:568,inez:230,piano:275,ash:253,
   oren:522,film:554,ruth:369,bollard:356,kit:382,mixer:490,reel:579,
   stand:211,voss:318,lap:553,rin:275,pax:430,sui:462,priest:266,
   finch:612,press:296,posterWall:677,safe:710,grid:319,radio:558
@@ -202,6 +202,12 @@ function land(){
   const cb=arrive;arrive=null;tracking='';cb?.()
 }
 function approach(x,doNext=null,target=''){
+  // The press operator and the mechanic stand behind narrow workbenches.
+  // Cross in front of them, but don't park directly over their faces.
+  if(!target&&(state.room===16||state.room===23)){
+    const face=speakers[state.room][1];
+    if(Math.abs(x-face)<80)x=face+(x<face?-88:88)
+  }
   const dest=reachable(state.room,x),direction=Math.sign(dest-px);
   if(dir!==direction)walk=0;
   if(direction)dir=direction;
@@ -213,19 +219,22 @@ function moveActor(dt){
   if(px===goal)return;
   const h=heights[state.room],stride=.48*h;
   const travel=Math.min(Math.abs(goal-px),dt*Math.min(370,h*1.26+15));
-  const contact=Math.floor((walk+stride*.18)/stride);
+  const contact=Math.floor((walk+stride*.22)/stride);
   px+=Math.sign(goal-px)*travel;walk+=travel;
-  if(Math.floor((walk+stride*.18)/stride)!==contact)sound.play('step');
+  if(Math.floor((walk+stride*.22)/stride)!==contact)sound.play('step');
   if(Math.abs(goal-px)<.5)land()
 }
-const handHeld=new Set(['chart','grid','radio','pc','chair','voss','lap','phone','payphone','mixer','sluice','film','core','tape','hatch']);
+const handHeld=new Set(['chart','grid','radio','pc','chair','lap','mixer','sluice','film','core','tape','hatch']);
 function actor(t,room){
   const sheet=bitmap('vale');
   if(!sheet.naturalWidth)return;
   const x=Math.round(px),y=Math.round(floorAt(room,x));
   const h=Math.round(heights[room]*(1+(y-405)*.0015));
-  const phase=walk?Math.floor(walk/(heights[room]*.24))%4:0;
-  const checking=state.chat?handHeld.has(attention):showScan||selected;
+  const phase=walk?Math.floor(walk/(heights[room]*.24)+.44)%4:0;
+  const person=speakers[room];
+  const inPerson=state.chat&&person&&state.chat.lines.some(([id])=>id===person[0]);
+  const facing=inPerson?(person[1]>x?1:-1):dir;
+  const checking=state.chat?!inPerson&&handHeld.has(attention):showScan||selected;
   const frame=walk?phase+1:checking?5:0;
   const sx=frame%3*256,sy=Math.floor(frame/3)*256;
   const bob=walk?(phase%2?-1:1):Math.round(Math.sin(t*1.82)*.85);
@@ -240,13 +249,13 @@ function actor(t,room){
   ctx.fillStyle='#070311a8';ctx.beginPath();ctx.ellipse(0,0,w*(walk?.29:.18),5,0,0,7);ctx.fill();
   // Reflections fall straight down on polished surfaces. Dry rooms get contact shadows only.
   if([1,2,3,4,6,7,9,10,11,13,14,15,18,19,20].includes(room)){
-    ctx.save();ctx.transform(dir,0,(nearest-x)*.00022,-.56,0,0);
+    ctx.save();ctx.transform(facing,0,(nearest-x)*.00022,-.56,0,0);
     ctx.globalAlpha=.23;sprite();ctx.restore()
   }
-  ctx.scale(dir,1);sprite();
+  ctx.scale(facing,1);sprite();
   ctx.globalCompositeOperation='lighter';
   halo(3,-h*.916+bob,'ffa62c',10,.48+.16*Math.sin(t*3));
-  halo((nearest-x)*dir>0?h*.12:-h*.12,-h*.59,color,h*.31,.11*Math.min(1,strength));
+  halo((nearest-x)*facing>0?h*.12:-h*.12,-h*.59,color,h*.31,.11*Math.min(1,strength));
   if(frame===5)halo(h*.16,-h*.76,'1fe9ff',h*.23,.49+.10*Math.sin(t*4));
   ctx.restore()
 }
@@ -262,8 +271,10 @@ function practicals(n,t){
     const [,x,y]=voice;
     halo(x,y,'ffa751',74,.13+.035*Math.sin(t*5))
   }
-  if(n===0&&!f('hired')&&!state.seen.phone){
-    const ring=(t-lastRing);
+  if(n===0&&attention==='phone'&&state.chat){
+    halo(554,248,'82ffff',29,.22+.13*Math.sin(17*t))
+  }else if(n===0&&!f('hired')&&!state.seen.phone){
+    const ring=t-lastRing;
     if(!settings.reduced&&ring>6.5){lastRing=t;sound.play('ring')}
     halo(554,248,'ffaf33',32,settings.reduced?.34:ring<.76?.46+.22*Math.sin(32*t):.07)
   }
@@ -351,13 +362,81 @@ function rain(t,box,amount,first=0){
   }
   ctx.restore()
 }
+// Eyelid and lip coordinates in the 145px dialogue portraits. Len is smiling
+// with his eyes shut already. The Engine and the clerk have no organic face.
+const expression=[
+  [[56,54,8],[87,49,9],[77,87,14],'8e4a39'],
+  [[72,49,8],[103,54,8],[85,81,10],'af6a50'],
+  [null,null,[77,64,16],'b26a4f'],
+  [[61,44,7],[90,41,7],[75,74,11],'ab7060'],
+  [[56,45,7],[88,37,8],[79,66,11],'894933'],
+  [[69,50,7],[96,54,6],[76,85,11],'a16853'],
+  [[60,52,7],[96,46,8],[82,81,11],'aa614a'],
+  [[55,44,8],[90,42,8],[78,76,11],'ad7567'],
+  null,
+  [[65,45,7],[100,45,7],[85,76,13],'884132'],
+  [[63,40,8],[95,44,7],[76,66,11],'7f3529'],
+  [[66,56,7],[100,57,7],[84,90,10],'b97165'],
+  [[60,54,7],[92,47,7],[79,71,10],'7b4236'],
+  [[61,34,8],[94,32,8],[80,63,12],'b07051'],
+  [[62,29,8],[98,29,8],[81,56,11],'955a48'],
+  [[58,41,7],[89,32,7],[79,62,11],'a45a43'],
+  [[63,44,8],[98,45,8],[81,73,9],'bd8269'],
+  null
+];
+let speakerFrame=null;
+function animateFace(time){
+  const face=speakerFrame;
+  if(!state.chat||!face||settings.reduced)return;
+  const {canvas,i,start,base,duration}=face,dt=time-start;
+  const frame=Math.floor(dt*9);
+  if(face.frame===frame)return;
+  face.frame=frame;
+  const c=canvas.getContext('2d');
+  c.drawImage(base,0,0);
+  const pose=expression[i];
+  if(!pose){
+    c.globalCompositeOperation='lighter';
+    c.fillStyle='rgba(255,58,27,'+(.11+.09*Math.sin(time*5))+')';
+    if(i===8){
+      c.beginPath();c.arc(73,55,23,0,2*Math.PI);c.lineWidth=4;c.strokeStyle=c.fillStyle;c.stroke()
+    }else c.fillRect(96,36,8,4);
+    c.globalCompositeOperation='source-over';return
+  }
+  if((frame+i*7+18)%39===0){
+    for(const eye of pose.slice(0,2)){
+      if(!eye)continue;
+      const [x,y,w]=eye;
+      c.fillStyle='#'+pose[3];c.fillRect(x-w-1,y-3,w*2+2,7);
+      c.fillStyle='#351a22';c.fillRect(x-w+1,y+2,w*2-2,2);
+      c.fillRect(x-w,y,3,2);c.fillRect(x+w-3,y,3,2)
+    }
+  }
+  if(dt>=duration)return;
+  const open=[0,2,4,0,2,0,3,1,0,0,4,1,2,0,0,0,2,4,1,0][(frame+i)%20];
+  if(!open)return;
+  const [x,y,w]=pose[2];
+  c.fillStyle='#321423';c.fillRect(x-w+3,y,w*2-6,open);
+  c.fillRect(x-w+5,y+open,w*2-10,1);
+  if(open===4){c.fillStyle='#b87369';c.fillRect(x-4,y+3,8,1)}
+}
+function startPortrait(canvas,i,atlas){
+  const w=atlas.naturalWidth/3;
+  const base=document.createElement('canvas');base.width=base.height=145;
+  base.getContext('2d').drawImage(atlas,(i%3)*w+2,Math.floor(i%9/3)*w+2,w-4,w-4,0,0,145,145);
+  canvas.getContext('2d').drawImage(base,0,0);
+  if(canvas.isConnected&&state.chat){
+    const words=state.chat.lines[state.chat.index][1];
+    speakerFrame={canvas,i,base,start:elapsed,duration:Math.min(5.1,words.length*.047)}
+  }
+}
 function drawFrame(ms){
   requestAnimationFrame(drawFrame);
   if(ms-lastTick<1000/48)return;
   const dt=Math.min(.09,(ms-lastTick)/1000);lastTick=ms;
   if(!settings.reduced)elapsed+=dt;
   // Arrival can change the room. Finish it before sampling any scene data.
-  if(!titleMode)moveActor(dt);
+  if(!titleMode){moveActor(dt);animateFace(elapsed)}
   const t=elapsed,room=titleMode?-1:state.room;
   let bg=bitmap(titleMode?'rain':room);
   if(!bg.naturalWidth){ctx.fillStyle='#080916';ctx.fillRect(0,0,832,468);return}

@@ -4,29 +4,29 @@ const names=['Silas Vale','Mira Sen','Len Wu','Dr Ada Kade','Inez Blue','Oren Be
 const places=['Vale Investigations','Night Market','Glass Clinic','Ninth Street','Blue Hour','Glasshouse','Civic Archive','The Engine','Juno’s Flat','Tide Memorial','Salt Pier','Sluice Nine','Radio Free Nine','High Tribunal','Voss Residence','Skybridge','Pax Repairs','Second Hand','Spin Cycle','Votive Chapel','Carriage 09','Schoolhouse','Signal Tower','Free Press'];
 const areas=[
  [['wall','Case wall',14,30,23,29],['file','File drawers',13,65,16,24],['pc','Terminal',42,47,14,20],['phone','Telephone',67,53,11,14],['exit','Street door',94,41,10,53],['window','Rain',44,21,24,17]],
- [['len','Len Wu',13,44,16,26],['crate','Bottle crate',14,84,13,12],['walk','Arcade',52,48,34,41],['locker','Locker 09',78,48,16,38],['soda','Vending unit',93,51,11,37]],
- [['chair','Scanner',24,52,25,48],['chart','Patient file',54,31,24,29],['vial','Specimens',47,56,14,16],['doctor','Dr Kade',85,39,19,23]],
+ [['len','Len Wu',13,45,16,31],['crate','Bottle crate',14,84,13,12],['walk','Arcade',52,48,34,41],['locker','Locker 09',78,48,16,38],['soda','Vending unit',93,51,11,37]],
+ [['chair','Scanner',24,52,25,48],['chart','Patient file',54,31,24,29],['vial','Specimens',47,56,14,16],['doctor','Dr Kade',85,39,19,29]],
  [['sign','Departures',21,20,25,14],['bag','Satchel',32,69,16,17],['train','Last train',63,54,30,21],['ticket','Validator',93,52,12,30]],
- [['inez','Inez Blue',14,43,13,38],['piano','Piano',27,48,13,18],['ash','Corner table',10,76,15,13],['bottles','Bar',72,41,24,28],['jukebox','Jukebox',93,55,12,40]],
+ [['inez','Inez Blue',14,43,13,41],['piano','Piano',27,48,13,18],['ash','Corner table',10,76,15,13],['bottles','Bar',72,41,24,28],['jukebox','Jukebox',93,55,12,40]],
  [['bloom','Blue lilies',14,46,22,32],['moon','City view',50,29,25,35],['desk','Workbench',74,57,17,22],['pump','Irrigation',90,56,11,33]],
- [['drawers','Index',16,49,21,50],['vault','Seal',53,48,27,42],['oren','Oren Bell',76,61,12,23],['film','Microfilm',90,51,13,30]],
+ [['drawers','Index',16,49,21,50],['vault','Seal',53,48,27,42],['oren','Oren Bell',76,63,12,24],['film','Microfilm',90,51,13,30]],
  [['leftbank','Donors',12,48,20,39],['halo','Red ring',50,22,21,27],['core','Control desk',50,53,23,17],['rightbank','Recipients',90,48,18,39]],
  [['poster','Rail poster',16,24,20,28],['bed','Bunk',22,67,26,26],['port','Porthole',54,34,23,34],['box','Toolbox',74,54,13,16],['coat','Oilskin',94,34,10,31]],
  [['names','Names',17,39,25,29],['craneB','Flowers',15,75,18,20],['statue','Bronze',76,42,18,39],['payphone','Payphone',94,51,10,26]],
- [['ruth','Captain Ruth',18,49,13,36],['bollard','Ticket post',32,54,10,21],['ferry','Night ferry',56,48,29,33],['freight','Freight',91,53,14,34]],
+ [['ruth','Captain Ruth',18,48,14,45],['bollard','Ticket post',32,54,10,21],['ferry','Night ferry',56,48,29,33],['freight','Freight',91,53,14,34]],
  [['breaker','Breakers',9,52,16,34],['gate','Gate Nine',46,46,43,38],['pressure','Pressure log',84,34,11,21],['sluice','Manual desk',92,57,14,20]],
- [['kit','Kit Dial',23,52,17,31],['mixer','Mixing desk',47,67,23,17],['sky','Air lanes',55,31,23,26],['reel','Tape reels',89,45,16,41]],
+ [['kit','Kit Dial',23,58,18,37],['mixer','Mixing desk',47,67,23,17],['sky','Air lanes',55,31,23,26],['reel','Tape reels',89,45,16,41]],
  [['stand','Witness box',13,68,15,23],['scales','Tribunal',50,37,29,40],['docket','Docket',90,59,15,32]],
- [['fire','Fireplace',10,61,17,21],['voss','Voss · video link',48,41,15,20],['lap','Laptop',56,55,10,14],['sun','Painted sun',82,40,18,29]],
- [['rin','Officer Rin',13,44,14,26],['barrier','Barrier',39,57,22,18],['lift','Private lift',88,49,17,38]],
- [['bot','Yellow droid',18,32,21,36],['parts','Red drawers',40,62,18,23],['pax','Pax',67,44,17,28],['cell','Power cells',91,28,12,19]],
- [['clock','Master clock',20,18,15,18],['spring','Glass dome',12,56,16,26],['green','Window',55,33,23,29],['sui','Madam Sui',78,52,21,31]],
+ [['fire','Fireplace',10,61,17,21],['voss','Voss · video link',48,44,15,21],['lap','Laptop',56,55,9,10],['sun','Painted sun',82,40,18,29]],
+ [['rin','Officer Rin',13,44,14,24],['barrier','Barrier',39,57,22,18],['lift','Private lift',88,49,17,38]],
+ [['bot','Yellow droid',18,32,21,36],['parts','Red drawers',40,62,18,23],['pax','Pax',67,46,17,30],['cell','Power cells',91,28,12,19]],
+ [['clock','Master clock',20,20,15,18],['spring','Glass dome',12,56,16,26],['green','Window',55,33,23,29],['sui','Madam Sui',78,54,21,30]],
  [['wash','Washer 02',14,60,15,26],['door','Glass doors',48,60,17,27],['basket','Basket',76,68,13,18],['soap','Soap dispenser',92,46,10,28]],
- [['priest','Brother Ash',17,51,15,37],['rose','Rose window',49,24,25,23],['tape','Tape player',50,54,18,14],['votive','Votives',86,60,20,26]],
+ [['priest','Brother Ash',17,49,15,41],['rose','Rose window',49,24,25,23],['tape','Tape player',50,54,18,14],['votive','Votives',86,60,20,26]],
  [['intercom','Intercom',10,35,11,21],['seat','Seat 4B',23,66,21,18],['railDoor','Bulkhead',50,45,20,39],['hatch','Service hatch',90,75,15,22]],
  [['craneC','Paper birds',41,16,27,16],['cots','Roll book',22,72,29,21],['lesson','Chalkboard',57,43,27,30],['medkit','First aid',91,57,14,16]],
  [['grid','Track panel',17,44,20,25],['lever','Point levers',52,59,25,26],['aerial','Antennas',70,21,31,15],['radio','Cab radio',86,53,16,23]],
- [['press','Printing press',19,50,33,45],['finch','Finch',59,48,14,30],['posterWall','Posters',74,24,21,24],['safe','Safe',93,55,11,32]]
+ [['press','Printing press',19,50,33,45],['finch','Finch',59,51,14,34],['posterWall','Posters',74,24,21,24],['safe','Safe',93,55,11,32]]
 ];
 const spotIndex=Object.fromEntries(areas.flatMap((list,i)=>list.map(s=>[s[0],[i,s[1]]])));
 const items={
@@ -50,7 +50,7 @@ const items={
   birdC:['School bird','ice','One of the cranes made in the shelter.','bird'],
   plate:['Proof plate','gold','The press can make a physical copy of this negative.','chip'],
   writ:['Court writ','ice','Embossed on real paper. Officer Rin can verify the seal.','letter'],
-  root:['Root cylinder','pink','Contains the court order. Bring it to the red ring.','cell']
+  root:['Root cylinder','pink','Contains the court order. Use it on the seal inside the Civic Archive.','cell']
 };
 const evidence={
   death:['Death certificate','Mira Sen. Civil death at 00:17 tonight. Pulse field left blank.'],
@@ -142,7 +142,6 @@ function steps(){
     else if(!f('offer'))need('voss','Get Voss on record','Use the video link above the empty chair at Voss Residence.');
     else if(!knows('sig'))need('lap','Tie the seal to its owner','Read the laptop on the executive desk.');
     else need('stand','Take the witness stand','Give the High Tribunal the cab driver, the executive and the editor.');
-    
   }else if(!f('gateOpen'))need('vault','Open the lower vault','Use the root cylinder at the great door in the Civic Archive.');
   else need('core','Decide whose night survives','Approach the control desk inside the Engine. Side cases can still change your options.');
   if(knows('original')&&!knows('city'))need('kit','Secure an independent channel','Ask Kit at Radio Free Nine about a live channel. This is optional.');
@@ -186,7 +185,7 @@ function act(id,using=''){
         'I’m Silas Vale. Private investigator, license suspended. My sister’s case goes back to court at dawn. The phone rings again.']);break;
     case 'phone':
       if(f('hired'))say(1,'This is an escrow message. If I have a pulse, I still need you. If I don’t, you’re already paid.');
-      else {talk(['Vale Investigations. If you’re selling an alibi, I can’t afford one.',
+      else {talk(['Vale Investigations. You’re on speaker. If you’re selling an alibi, I can’t afford one.',
         [1,'Mr Vale. I need you to investigate my death. My name is Mira Sen.'],
         'People usually give me a little more notice.',
         [1,'My death certificate went through at seventeen minutes past midnight. My body is still warm. I’m drinking tea.']],

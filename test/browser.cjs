@@ -17,7 +17,7 @@ async function test(browser,phone){
   page.on('pageerror',err=>errors.push(err.message));
   const target=a=>page.locator('button[data-a="'+a+'"]:visible:not([inert] *)');
   async function press(a){
-    const t=a==="close"?target(a).first():target(a);
+    const t=a==='close'?target(a).first():target(a);
     if(phone)await t.tap();else await t.click();
   }
   async function shot(name){
@@ -37,11 +37,18 @@ async function test(browser,phone){
     await page.goto(pathToFileURL(offline).href);
     await shot('menu');
     await press('new');await shot('intro');await skip();await press('scan');await shot('office');
-    await press('spot:phone');await skip();await shot('call');await press('answer:hired');await skip();
+    await press('spot:phone');await skip();await shot('call');
+    if(!phone){
+      const pose=()=>page.evaluate(()=>[px,dir,attention]);
+      const before=await pose();await page.reload();await press('resume');
+      assert.deepEqual(await pose(),before);
+    }
+    await press('answer:hired');await skip();
     await press('spot:pc');await skip();await press('map');await shot('map');
     await press('go:1');await press('scan');await shot('market');await press('spot:len');await skip();
     await press('answer:close');await press('spot:locker');await target('play:0').waitFor();
-    for(const digit of ['0','0','1','7','OK'])await press('play:'+digit);
+    if(phone)for(const digit of ['0','0','1','7','OK'])await press('play:'+digit);
+    else for(const key of ['0','0','3','Backspace','1','7','9','Enter'])await page.keyboard.press(key);
     await skip();await press('book');await shot('leads');await press('tab:jobs');await shot('jobs');
     await press('close');await press('bag');await shot('bag');await press('close');
     await press('pause');await press('slots');await press('save:1');await press('close');await press('title');
@@ -69,7 +76,11 @@ async function test(browser,phone){
           if(await page.locator('.chat').count())await skip()
         }
       };
-      const spot=async(id,...picks)=>{await press('spot:'+id);await talk(...picks)};
+      const spot=async(id,...picks)=>{
+        await press('spot:'+id);
+        await talk(...picks);
+        if(['kit','sui','ruth','pax','voss'].includes(id))await shot('after-'+id)
+      };
       const item=async k=>press('item:'+k);
       const use=async(k,id,...picks)=>{await item(k);await spot(id,...picks)};
       const mix=async(a,b)=>{await item(a);await item(b);await skip()};
@@ -102,13 +113,15 @@ async function test(browser,phone){
       assert.equal(await page.locator('.display').first().textContent(),'2');
       for(const k of ['up0','up0','down1','OK'])await press('play:'+k);await skip();
       await deduce(0,'death','pulse');
+      await press('pause');await press('settings');await page.locator('[data-setting=reduced]').uncheck();
+      await press('close');await press('close');
       await go(4);await spot('inez','close');await puzzle('jukebox',[2,4,1,3,'OK']);
       await go(5);await use('ampoule','bloom');await spot('desk');await spot('pump','close');
       await go(2);await spot('doctor');
       await go(3);await spot('bag');await spot('ticket','use:ticket','go:20');await inspect();
       await spot('seat');await spot('hatch');await go(16);await spot('pax','close');
-      await mix('battery','coil');await go(22);await use('relay','grid');await puzzle('lever',[0,3,1,2,'OK']);
-      await spot('radio');await deduce(1,'cab','oath');
+      await mix('battery','coil');await go(22);await shot('tower-off');await use('relay','grid');await puzzle('lever',[0,3,1,2,'OK']);
+      await shot('tower-on');await spot('radio');await deduce(1,'cab','oath');
       await go(12);await shot('booth');await spot('kit','close');await spot('reel');await mix('spool','ribbon');
       await go(4);await spot('inez');await go(5);await spot('desk');await go(0);await spot('file');
       await go(8);await spot('coat');await use('key','box');
@@ -136,7 +149,7 @@ async function test(browser,phone){
 
     assert.deepEqual(errors,[]);
     console.log('PASS',phone?'mobile touch':'desktop pointer and keyboard','including walking, dialogue, scan, map, locker, casebook and slots');
-  }catch(e){console.error(errors);await shot('failure');throw e}
+  }catch(e){console.error(errors);await shot('failure').catch(()=>{});throw e}
   finally{await page.close()}
 }
 (async()=>{
