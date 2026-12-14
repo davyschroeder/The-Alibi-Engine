@@ -1,17 +1,18 @@
 'use strict';
 const ui=$('#overlay'),hud=$('#hud'),spots=$('#spots');
 const prefix='alibi-engine.1.';
-const session={};
+const session={},sessionOnly=new Set();
 function read(key,fallback=null){
+  if(sessionOnly.has(key))return JSON.parse(JSON.stringify(session[key]));
   try{return JSON.parse(localStorage.getItem(prefix+key))??session[key]??fallback}
   catch{return session[key]??fallback}
 }
 function saveAs(key,value){
   session[key]=JSON.parse(JSON.stringify(value));
-  try{localStorage.setItem(prefix+key,JSON.stringify(value));return true}
-  catch{return false}
+  try{localStorage.setItem(prefix+key,JSON.stringify(value));sessionOnly.delete(key);return true}
+  catch{sessionOnly.add(key);return false}
 }
-const settings={music:48,fx:55,instant:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,large:false,markers:true,...read('settings',{})};
+const settings={music:48,fx:55,instant:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,large:false,markers:true,muted:false,...read('settings',{})};
 function fresh(){return {flags:{},seen:{},drafts:{},proof:[],bag:[],room:0,opened:[0],visited:[0],chat:null,newMap:false,newProof:false,history:[],end:''}}
 let state=fresh(),titleMode=true,showScan=false,selected='',modal='',menuIndex=0,announce=[],timer,bookTab='leads',deduction=-1,pair=[],minigame=null,back='',canStore=true;
 const icons={
@@ -41,6 +42,7 @@ const choice=(s,k,i)=>btn(k,`<b>0${i+1}</b> ${s}`,'choice');
 const msg=(s,c='')=>`<p class="${c}">${s}</p>`;
 const tip=s=>`<div class="tip">${s}</div>`;
 function paintArt(){
+  paintPhotos();
   for(const canvas of stage.querySelectorAll('[data-face]')){
     const i=+canvas.dataset.face,b=bitmap(i>8?'cast':'portraits');
     const draw=()=>startPortrait(canvas,i,b);
@@ -105,7 +107,7 @@ function title(){
     <canvas class="logo" width="212" height="107" role="img" aria-label="The Alibi Engine"></canvas>
     <div class="options" style="${commands.length>4?'top:52.5%':''}">${commands.map(([a,t])=>btn(a,'<canvas></canvas>','',`aria-label="${t}"`)).join('')}</div>
     <div class="date"><i></i> Vesper City &nbsp; / &nbsp; 2187</div>
-    <div class="controls">${sym('mute',sound.muted?'muted':'sound','Toggle sound')}${sym('full','full','Fullscreen')}</div>
+    <div class="controls">${sym('mute',settings.muted?'muted':'sound','Toggle sound')}${sym('full','full','Fullscreen')}</div>
     </section>`;
   drawLogo();menuWords(0);
   document.querySelectorAll('.options button').forEach((el,k)=>{
@@ -195,7 +197,7 @@ function openPanel(key){
       tip(steps()[0][1])+`<div class="split">${[['close','Resume'],['slots','Save & load'],['settings','Settings'],['help','How to play'],['full','Fullscreen'],['title','Main menu']].map(([k,t],i)=>btn(k,t,'action'+(i?'':' primary'))).join('')}</div><div class="line"></div>${msg(canStore?'Progress saved automatically on this device.':'Storage unavailable. Saves last only in this tab.','note')}`,'small');break;
   case 'settings':
     panel(key,'Settings','The Alibi Engine',
-      [['music','Music'],['fx','Rain & sound effects'],['markers','Highlight active leads'],['instant','Instant interaction'],['reduced','Reduce motion'],['large','Larger dialogue']].map(([k,t],i)=>`<label class="setting">${t}<input aria-label="${t}" data-setting="${k}" ${i<2?'type="range" min="0" max="100" value="'+settings[k]+'"':'type="checkbox" '+(settings[k]?'checked':'')}></label>`).join('')+actions(btn('full','Fullscreen')+btn('help','How to play')+btn('close','Done','action primary')),'small',parent);break;
+      [['music','Music'],['fx','Rain & sound effects'],['muted','Mute all audio'],['markers','Highlight active leads'],['instant','Instant interaction'],['reduced','Reduce motion'],['large','Larger dialogue']].map(([k,t],i)=>`<label class="setting">${t}<input aria-label="${t}" data-setting="${k}" ${i<2?'type="range" min="0" max="100" value="'+settings[k]+'"':'type="checkbox" '+(settings[k]?'checked':'')}></label>`).join('')+actions(btn('full','Fullscreen')+btn('help','How to play')+btn('close','Done','action primary')),'small',parent);break;
   case 'credits':
     panel(key,'The Alibi Engine','Credits',
     msg('An original detective adventure for Davy.')+msg('Story, code, interface and procedural score by ChatGPT. Environments, sprite art and portraits created with OpenAI image generation. The detective uses a six-frame sprite sheet. Lettering and lighting are drawn in code.')+
@@ -344,22 +346,57 @@ function book(){
   }else if(bookTab==='evidence'){
     body+=state.proof.length?`<div class="split">${state.proof.slice().reverse().map(k=>card(k)).join('')}</div>`:msg('Investigate the room to collect evidence.')
   }else{
-    if(deduction===-1){
-      body+=links.map(([q,a,b,t,s],i)=>{
-        const done=f('link'+i);
-        return `<div class="card row between"><div style="max-width:83%"><div class="kicker">${done?'✓ '+t:'Question 0'+(i+1)}</div><h3>${knows(a)||knows(b)||done?q:'Awaiting evidence'}</h3>${done?msg(s):''}</div>${done?'':btn('link:'+i,'Compare','action primary',knows(a)&&knows(b)?'':'disabled')}</div>`
-      }).join('');
-      body+=msg('Compare becomes available when both records have been collected.','note')
-    }else{
-      body+='<div class="compare">'+tip(links[deduction][0]+' · '+(pair.length?pair.map(k=>evidence[k][0]).join(' + '):'Select two records.'))+row(btn('tab:deduce','Back to questions')+btn('match','Link evidence','action primary',pair.length===2?'':'disabled'))+
-        '<span class="feedback" role="status"></span></div><div class="split">'+state.proof.map(k=>card(k,true)).join('')+'</div>'
-    }
+    body+=evidenceBoard()
   }
   panel('book','Casebook','Act 0'+actNo()+' / '+chapters[actNo()],body,'wide')
 }
+// Scene, crop centre, width. Capture detail from unlocked rooms and avoid
+// showing the upper city before the player reaches it.
+const exhibits={
+  death:[0,351,213,181],oath:[0,124,145,202],pulse:[2,428,151,233],
+  song:[2,179,174,268],register:[5,606,245,206],cab:[22,727,253,176],
+  witness:[5,742,252,159],call:[9,771,230,123],map:[21,466,180,287],
+  roll:[21,256,316,236],order:[11,697,223,248],voice:[19,415,238,167],
+  original:[6,740,240,186],price:[6,633,241,177],sig:[14,472,250,184],
+  city:[12,263,225,249],consent:[13,415,160,287]
+};
+const snapshot=k=>'<canvas data-exhibit="'+k+'" width="144" height="96" aria-hidden="true"></canvas>';
+function paintPhotos(){
+  for(const canvas of stage.querySelectorAll('[data-exhibit]')){
+    const [n,x,y,w]=exhibits[canvas.dataset.exhibit],im=bitmap(n);
+    const draw=()=>{
+      const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+      c.drawImage(im,Math.max(0,Math.min(im.naturalWidth-w,x-w/2)),y-w/3,w,w*2/3,0,0,144,96)
+    };
+    if(im.naturalWidth)draw();else im.addEventListener('load',draw,{once:true})
+  }
+}
+function stringPair(keys,removable=false){
+  return '<div class="stringPair">'+[0,1].map(i=>{
+    const k=keys[i];
+    if(!k)return '<div class="emptyClip">Record 0'+(i+1)+'</div>';
+    const photo=snapshot(k)+'<span>'+evidence[k][0]+'</span>';
+    return removable?btn('unpin:'+k,photo+icon('x'),'pinned','aria-label="Remove '+evidence[k][0]+'"'):'<div class="pinned">'+photo+'</div>'
+  }).join('')+'</div>'
+}
+function evidenceBoard(){
+  if(deduction===-1){
+    return links.map(([q,a,b,t,s],i)=>{
+      const done=f('link'+i),ready=knows(a)&&knows(b);
+      return '<div class="card question"><div><div class="kicker">'+(done?'✓ '+t:'Question 0'+(i+1))+'</div><h3>'+
+        (knows(a)||knows(b)||done?q:'Awaiting evidence')+'</h3>'+(done?msg(s):'')+'</div>'+
+        (done?stringPair([a,b]):btn('link:'+i,'Compare','action primary',ready?'':'disabled'))+'</div>'
+    }).join('')+msg('Compare becomes available when both records have been collected.','note')
+  }
+  return '<div class="compare"><div class="boardTop"><h3>'+links[deduction][0]+'</h3>'+btn('tab:deduce','Questions')+'</div>'+
+    '<div class="boardLink">'+stringPair(pair,true)+btn('match','Link evidence','action primary',pair.length===2?'':'disabled')+'</div>'+
+    '<div class="feedback" role="status">'+(pair.length<2?'Select '+(2-pair.length)+' more record'+(pair.length?'':'s')+'.':'Remove a pin to change a record.')+'</div></div>'+
+    '<div class="split records">'+state.proof.map(k=>card(k,true)).join('')+'</div>'
+}
 function card(k,select=false){
-  const v=`<h3>${evidence[k][0]}</h3>${msg(evidence[k][1])}`;
-  return select?btn('pair:'+k,v,'card pick'+(pair.includes(k)?' on':''),'aria-pressed="'+pair.includes(k)+'"'):`<div class="card">${v}</div>`
+  const n=exhibits[k][0],active=pair.includes(k);
+  const v='<span class="print">'+snapshot(k)+'</span><span class="description"><span class="kicker">'+places[n]+'</span><strong>'+evidence[k][0]+'</strong><span>'+evidence[k][1]+'</span></span>';
+  return select?btn('pair:'+k,v,'card pick exhibit'+(active?' on':''),'aria-pressed="'+active+'"'):'<div class="card exhibit">'+v+'</div>'
 }
 function match(){
   const [,a,b,t,s]=links[deduction];
@@ -442,7 +479,7 @@ function playPuzzle(input){
     v+=input;m.hint=false;if(v===target){solved();return}
   }else if(k==='pin'||k==='melody'){
     if(k==='melody')sound.play('note',[57,60,64,69][+input-1]);
-    if(v.length===4)m.error='Four digits entered. Confirm or clear the entry.';else v+=input
+    if(v.length===4)m.error=k==='melody'?'Four notes entered. Play back or reset.':'Four digits entered. Confirm or clear the entry.';else v+=input
   }else if(k==='points')v=[...v].map((s,i)=>Math.abs(+input-i)<2?(s==='1'?'0':'1'):s).join('');
   else{
     const j=Number(input.at(-1)),a=v.split('');
@@ -492,7 +529,7 @@ function endScreen(){
   const [name,,...paras]=ends[state.end];
   const news=f('public')?'Finch prints my name beside Mira’s. We both face a hearing.':'Finch leaves two blank spaces in the morning edition. The city fills them with rumors.';
   ui.innerHTML=`<section class="end"><div><div class="kicker">Dawn / ${read('endings',[]).length} of 4 endings</div><h1>${name}</h1>
-   ${paras.map(p=>msg(p)).join('')}${msg(news,'note')}${coda()}<div class="line"></div>
+   <div class="passage" tabindex="0">${paras.map(p=>msg(p)).join('')}${msg(news,'note')}${coda()}</div><div class="line"></div>
    <div class="micro">${state.visited.length} / 24 sites &nbsp; · &nbsp; ${state.proof.length} clues &nbsp; · &nbsp; ${countSide()} / 5 side cases</div>
    ${actions(btn('revisit','Return to the Engine','action primary')+btn('title','Main menu'))}</div></section>`
 }
@@ -521,7 +558,8 @@ function command(a){
   }
   stopWalk();
   switch(k){
-    case 'mute':sound.toggle();if(titleMode)title();return;
+    case 'mute':
+      settings.muted=!settings.muted;saveAs('settings',settings);sound.mix();if(titleMode)title();return;
     case 'full':fullscreen();return;
     case 'close':dismiss();return;
     case 'title':title();return;
@@ -548,11 +586,11 @@ function command(a){
     case 'book':bookTab='leads';deduction=-1;pair=[];openPanel('book');return;
     case 'tab':bookTab=v;deduction=-1;pair=[];book();return;
     case 'link':deduction=+v;pair=[];book();return;
-    case 'pair':{
-      const scroll=$('.body').scrollTop;
+    case 'unpin':case 'pair':{
+      const scroll=$('.records').scrollTop;
       if(pair.includes(v))pair=pair.filter(k=>k!==v);else pair=[...pair.slice(-1),v];book();
-      $('.body').scrollTop=scroll;
-      $('[data-a="pair:'+v+'"]')?.focus?.({preventScroll:true});return}
+      $('.records').scrollTop=scroll;
+      if(k==='pair')$('[data-a="pair:'+v+'"]')?.focus?.({preventScroll:true});return}
     case 'match':match();return;
     case 'end':case 'confirm':act(a);return;
     default:openPanel(k)

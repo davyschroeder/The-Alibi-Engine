@@ -617,6 +617,17 @@ function drawFrame(ms){
   // Arrival can change the room. Finish it before sampling any scene data.
   if(!titleMode&&!paused){moveActor(dt);animateFace(elapsed)}
   const t=elapsed,room=titleMode?-1:state.room;
+  if(!titleMode&&state.end){
+    const place=({air:12,dark:7,pact:0,chorus:9})[state.end],finale=bitmap(place);
+    if(!finale.naturalWidth)return;
+    ctx.save();ctx.filter=state.end==='dark'?'grayscale(100%) brightness(54%)':'none';
+    ctx.drawImage(finale,0,0,832,468);ctx.filter='none';
+    ctx.globalCompositeOperation='lighter';
+    if(state.end==='dark')halo(432,124,'5b8caf',185,.17);
+    else halo(646,91,state.end==='air'?'ab66fa':'ff9856',305,.21+.035*Math.sin(t*.85));
+    ctx.restore();if(place===9&&!settings.reduced)rain(t,[0,0,1,1],92);
+    return
+  }
   let bg=bitmap(titleMode?'rain':room);
   if(!bg.naturalWidth){ctx.fillStyle='#080916';ctx.fillRect(0,0,832,468);return}
   ctx.drawImage(bg,0,0,832,468);

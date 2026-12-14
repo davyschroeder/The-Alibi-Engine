@@ -1,7 +1,7 @@
 'use strict';
 // A small Web Audio score. Every note and effect is synthesized locally.
 const sound = (() => {
-  let ac, music, fx, rain, wind, feedback, delay, next=0, step=0, mood=0, place=-1, mute=false;
+  let ac, music, fx, rain, wind, feedback, delay, next=0, step=0, mood=0, place=-1;
   const hz=n=>440*2**((n-69)/12);
   function nodeGain(value,to) {
     const n=ac.createGain(); n.gain.value=value; n.connect(to); return n;
@@ -35,7 +35,7 @@ const sound = (() => {
   }
   function mix(){
     if(!ac)return;
-    const t=ac.currentTime,quiet=mute||document.hidden;
+    const t=ac.currentTime,quiet=settings.muted||document.hidden;
     for(const [bus,v] of [[music,settings.music/100],[fx,settings.fx/100],[rain,(place<0||[1,3,9,10,15].includes(place)?.42:[0,4,8,12,17,18,22].includes(place)?.11:.025)*settings.fx/100]]){
       bus.gain.setTargetAtTime(quiet?0:v,t,.12)
     }
@@ -91,5 +91,5 @@ const sound = (() => {
     }
   }
   document.addEventListener('visibilitychange',mix);
-  return {boot,mix,scene,play,toggle(){mute=!mute;mix()},get muted(){return mute}};
+  return {boot,mix,scene,play};
 })();

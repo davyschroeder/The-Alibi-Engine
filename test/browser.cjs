@@ -36,6 +36,8 @@ async function test(browser,phone){
   try{
     await page.goto(pathToFileURL(offline).href);
     await shot('menu');
+    await press('mute');await page.reload();await press('settings');
+    assert.ok(await page.locator('[data-setting=muted]').isChecked());await press('close');await press('mute');
     await press('new');await shot('intro');await skip();await press('scan');await shot('office');
     await press('spot:phone');await skip();await shot('call');
     if(!phone){
@@ -51,9 +53,9 @@ async function test(browser,phone){
     else for(const key of ['0','0','3','Backspace','1','7','9','Enter'])await page.keyboard.press(key);
     await skip();await press('book');await shot('leads');await press('tab:jobs');await shot('jobs');
     await press('close');await press('bag');await shot('bag');await press('close');
-    await press('pause');await press('slots');await press('save:1');await press('close');await press('title');
+    await press('pause');await press('slots');await press('save:1');await press('close');await press('title');await shot('saved-menu');
     await press('load');await press('load:1');await target('item:wafer').waitFor();
-    if(!phone){
+    {
       // Everything in this route is a user input. Do not write to game state.
       const checked=new Set();let targets=0;
       const inspect=async()=>{
@@ -65,6 +67,22 @@ async function test(browser,phone){
           return [el.dataset.a,at?.closest('button')?.dataset.a]
         }));
         for(const [id,hit] of checks)assert.equal(hit,id,'Hit area at '+name+' for '+id+' hits '+hit);
+        await press('scan');
+        const problems=await page.locator('#spots .tag').evaluateAll(nodes=>{
+          const box=el=>el.getBoundingClientRect(),stage=box(document.querySelector('#stage'));
+          const blocked=[...document.querySelectorAll('#hud .top button, .location, .bottom')];
+          const collision=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+          const errors=[];
+          for(const [i,n] of nodes.entries()){
+            const r=box(n);
+            if(!r.width||r.left<stage.left-1||r.right>stage.right+1||r.top<stage.top||r.bottom>stage.bottom)errors.push(n.textContent+' off stage');
+            for(const other of [...blocked,...nodes.slice(i+1)])if(collision(r,box(other)))errors.push(n.textContent+' overlaps '+(other.textContent||other.className))
+          }
+          return errors
+        });
+        if(problems.length){console.log('LABELS',phone?'phone':'desktop',name,problems);await shot('labels-'+checked.size)}
+        await press('scan');
+
         checked.add(name);targets+=checks.length;
       };
       const go=async n=>{await press('map');await press('go:'+n);await inspect()};
@@ -96,13 +114,16 @@ async function test(browser,phone){
           assert.ok(await page.locator('.feedback').textContent());
         }
         await press('pair:'+a);await press('pair:'+b);
-        if(i===2)await shot('deduction');
+        if(i===2){
+          await press('unpin:'+a);await press('pair:'+a);await shot('deduction');
+          assert.equal(await page.locator('.compare .pinned').count(),2)
+        }
         await press('match');await skip()
       };
       await inspect();
       await go(0);await spot('wall');
       // Stop an in-flight click by opening a menu. Wait past the original arrival.
-      await press('spot:exit');await press('pause');await page.waitForTimeout(1400);
+      await press('spot:exit');await press('pause');await page.waitForTimeout(2200);
       assert.equal(await page.locator('h2').textContent(),'Investigation paused');
       await press('settings');await page.locator('[data-setting=reduced]').check();
       await press('close');await press('close');
@@ -113,7 +134,9 @@ async function test(browser,phone){
       assert.equal(await page.locator('.display').first().textContent(),'2');
       for(const k of ['up0','up0','down1','OK'])await press('play:'+k);await skip();
       await deduce(0,'death','pulse');
-      await press('pause');await press('settings');await page.locator('[data-setting=reduced]').uncheck();
+      await press('pause');await press('settings');
+      if(!phone)await page.locator('[data-setting=reduced]').uncheck();
+      else await page.locator('[data-setting=large]').check();
       await press('close');await press('close');
       await go(4);await spot('inez','close');await puzzle('jukebox',[2,4,1,3,'OK']);
       await go(5);await use('ampoule','bloom');await spot('desk');await spot('pump','close');
@@ -137,6 +160,10 @@ async function test(browser,phone){
       await go(15);await use('writ','rin','cycle');
       await go(14);await shot('office-link');await spot('voss','body','accept');await spot('lap');
       await go(13);await puzzle('stand',[7,6,7,1]);await go(6);await use('root','vault','halo');await inspect();
+      await press('book');await press('tab:deduce');await shot('board');
+      assert.equal(await page.locator('.question .pinned').count(),6);
+      await press('tab:evidence');await shot('photos');
+      assert.equal(await page.locator('.exhibit canvas').count(),17);await press('close');
       await press('map');await shot('full-map');await press('close');await press('book');await press('tab:jobs');await shot('closed');await press('close');
       for(const [id,bad,good] of [['doctor','oath','pulse'],['kit','song','cab'],['rin','order','original']]){
         await press('book');await press('tab:interviews');await press('probe:'+id);
@@ -155,10 +182,15 @@ async function test(browser,phone){
         assert.match(await page.locator('.end .micro').textContent(),/24 \/ 24 sites.*17 clues.*5 \/ 5 side cases/);
         assert.match(await page.locator('.end').innerText(),/Rin knocks|Rin brings/);
         if(ending==='chorus')await shot('outcome');
+        const fits=await target('revisit').evaluate(el=>{
+          const r=el.getBoundingClientRect(),stage=document.querySelector('#stage').getBoundingClientRect();
+          return r.top>stage.top && r.bottom<=stage.bottom&&r.right<=stage.right
+        });
+        assert.ok(fits,'Ending controls cut off on '+ending);
         await press('revisit')
       }
       assert.equal(checked.size,24);assert.equal(targets,99);
-      console.log('PASS Chrome desktop,',checked.size,'locations,',targets,'hit targets, interrupted walk, restored puzzle, full campaign, four endings.')
+      console.log('PASS Chrome',phone?'touch,':'desktop,',checked.size,'locations,',targets,'hit targets, interrupted walk, restored puzzle, full campaign, four endings.')
     }
 
     assert.deepEqual(errors,[]);
