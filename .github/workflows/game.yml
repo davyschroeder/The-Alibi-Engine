@@ -1,0 +1,17 @@
+name: Test the game
+on:
+  push:
+    branches: [main]
+    paths: ['**.js', '**.cjs', '**.html', '**.css', 'assets/**', '.github/workflows/game.yml']
+permissions:
+  contents: read
+jobs:
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node test/playthrough.cjs
+      - run: node test/smoke.cjs

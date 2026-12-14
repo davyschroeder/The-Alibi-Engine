@@ -36,6 +36,7 @@ The game is in English. A mouse, touchscreen or keyboard works. For phones, turn
 The game uses classic browser scripts, Canvas 2D and Web Audio. No package install is required.
 
 - Run `node test/playthrough.cjs` to exercise the two investigation orders, saves, puzzles and endings in a stub DOM.
+- Run `node test/smoke.cjs` with Google Chrome installed to verify the offline build in a real browser. Set CHROME to the executable if needed.
 - Run `node portable.cjs` to generate a single self-contained offline HTML file. Node is only needed for development.
 - [HANDOFF.md](HANDOFF.md) describes the game state and the file layout. [ART.md](ART.md) contains the original artwork prompts.
 
