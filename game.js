@@ -171,13 +171,35 @@ function advance(pick){
   }
   refresh()
 }
+// Mobile browsers can hide native scrollbars. This small, non-interactive
+// indicator follows the page and leaves the full pane available for swipes.
+let measuring=null;
+function watchScroll(){
+  measuring?.disconnect();
+  if(typeof ResizeObserver==='undefined'||!matchMedia('(hover: none)').matches)return;
+  const pane=$('.records')||$('.passage')||$('.panel .body');
+  if(!pane)return;
+  const host=pane.closest('.panel')||pane.parentElement;
+  const rail=document.createElement('span');
+  rail.className='pageRail';rail.ariaHidden='true';host.append(rail);
+  function paint(){
+    const total=pane.scrollHeight,visible=pane.clientHeight;
+    rail.hidden=total<=visible+2;
+    if(rail.hidden)return;
+    const h=Math.max(14,visible**2/total);
+    rail.style.height=h+'px';
+    rail.style.top=(pane.offsetTop+(visible-h)*Math.max(0,Math.min(1,pane.scrollTop/(total-visible))))+'px'
+  }
+  pane.addEventListener('scroll',paint,{passive:true});
+  measuring=new ResizeObserver(paint);measuring.observe(pane);paint()
+}
 function panel(key,titleText,sub,content,size='',backTo=''){
   if(key!==modal)message('');stopWalk();hover='';modal=key;back=backTo;
   hud.inert=spots.inert=true;
   ui.innerHTML=`<div class="shade"><section class="panel ${size}" role="dialog" aria-modal="true" aria-label="${titleText}">
     <div class="head"><div><div class="kicker">${sub}</div><h2>${titleText}</h2></div>${sym('close','x','Close')}</div>
     <div class="body">${content}</div></section></div>`;
-  paintArt()
+  paintArt();watchScroll()
 }
 function dismiss(){
   if(modal==='dialog'){advance();return}
@@ -304,7 +326,7 @@ function fieldNotes(){
   }).join('');
   const missing=ready.length<3?msg('Follow the main case and speak to people in new districts to uncover other witnesses.','note'):'';
   const extra=recordingReady()?actions(btn('probe:pc','Play the recording · Vale Investigations','action primary')):f('recording')?tip(f('trustRin')?'Filed · Rin keeps the only paper copy.':'Filed · I hid the only copy in Juno’s coat.'):'';
-  return top+records+missing+extra
+  return top+extra+records+missing
 }
 function leadInterview(id){
   const desk=id==='pc';
@@ -357,7 +379,7 @@ const exhibits={
   song:[2,179,174,268],register:[5,606,245,206],cab:[22,727,253,176],
   witness:[5,742,252,159],call:[9,771,230,123],map:[21,466,180,287],
   roll:[21,256,316,236],order:[11,697,223,248],voice:[19,415,238,167],
-  original:[6,740,240,186],price:[6,633,241,177],sig:[14,472,250,184],
+  original:[6,740,240,186],price:[6,641,278,172],sig:[14,472,250,184],
   city:[12,263,225,249],consent:[13,415,160,287]
 };
 const snapshot=k=>'<canvas data-exhibit="'+k+'" width="144" height="96" aria-hidden="true"></canvas>';
@@ -532,6 +554,7 @@ function endScreen(){
    <div class="passage" tabindex="0">${paras.map(p=>msg(p)).join('')}${msg(news,'note')}${coda()}</div><div class="line"></div>
    <div class="micro">${state.visited.length} / 24 sites &nbsp; · &nbsp; ${state.proof.length} clues &nbsp; · &nbsp; ${countSide()} / 5 side cases</div>
    ${actions(btn('revisit','Return to the Engine','action primary')+btn('title','Main menu'))}</div></section>`
+  watchScroll()
 }
 async function fullscreen(){
   try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen()}
@@ -590,7 +613,8 @@ function command(a){
       const scroll=$('.records').scrollTop;
       if(pair.includes(v))pair=pair.filter(k=>k!==v);else pair=[...pair.slice(-1),v];book();
       $('.records').scrollTop=scroll;
-      if(k==='pair')$('[data-a="pair:'+v+'"]')?.focus?.({preventScroll:true});return}
+      if(k==='pair')$('[data-a="pair:'+v+'"]')?.focus?.({preventScroll:true});
+      return}
     case 'match':match();return;
     case 'end':case 'confirm':act(a);return;
     default:openPanel(k)

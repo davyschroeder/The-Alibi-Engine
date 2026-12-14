@@ -80,7 +80,8 @@ async function test(browser,phone){
           }
           return errors
         });
-        if(problems.length){console.log('LABELS',phone?'phone':'desktop',name,problems);await shot('labels-'+checked.size)}
+        if(problems.length||name==='Signal Tower')await shot('labels-'+checked.size);
+        assert.deepEqual(problems,[],'Scan label layout at '+name+' · '+problems.join(', '));
         await press('scan');
 
         checked.add(name);targets+=checks.length;

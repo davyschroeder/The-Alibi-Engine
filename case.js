@@ -25,7 +25,7 @@ const areas=[
  [['priest','Brother Ash',17,49,15,41],['rose','Rose window',49,24,25,23],['tape','Tape player',50,54,18,14],['votive','Votives',86,60,20,26]],
  [['intercom','Intercom',10,35,11,21],['seat','Seat 4B',23,66,21,18],['railDoor','Bulkhead',50,45,20,39],['hatch','Service hatch',90,75,15,22]],
  [['craneC','Paper birds',41,16,27,16],['cots','Roll book',22,72,29,21],['lesson','Chalkboard',57,43,27,30],['medkit','First aid',91,57,14,16]],
- [['grid','Track panel',17,44,20,25],['lever','Point levers',52,59,25,26],['aerial','Antennas',70,21,31,15],['radio','Cab radio',86,53,16,23]],
+ [['grid','Track panel',17,44,20,25],['lever','Point levers',52,59,25,26],['aerial','Antennas',62,20,31,15],['radio','Cab radio',86,53,16,23]],
  [['press','Printing press',19,50,33,45],['finch','Finch',59,51,14,34],['posterWall','Posters',74,24,21,24],['safe','Safe',93,55,11,32]]
 ];
 const spotIndex=Object.fromEntries(areas.flatMap((list,i)=>list.map(s=>[s[0],[i,s[1]]])));

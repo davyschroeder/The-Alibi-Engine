@@ -1,5 +1,13 @@
 # The Alibi Engine
 
+## Three playtest passes · 15 December 2026.
+
+- **Animation and scene continuity.** The actor accelerates into a walk and brakes at a mark. Step timing, water rings and material sounds follow foot contact. World-space eyes and mouths are small pixel overlays anchored to eleven painted people. The video call uses the active portrait. NPC bodies remain painted. Room devices change with story flags, including Locker 09, the clinic trace and the vault. Keep device overlays behind the actor and splash effects below foreground masks.
+- **The fourth visit.** Three optional interviews are available through the journal and on location. Question Kade, Kit and Rin with a relevant record. Each leads to one dated statement. The terminal puzzle follows chronological order. Statements and personal choices live in flags and the puzzle draft uses the existing drafts object. These scenes do not consume evidence, block the main investigation, or count as favors for the broadcast. The two personal outcomes add lines to the four existing endings.
+- **Graphics and controls.** All 17 evidence photos are canvas crops of the room where evidence was found. The comparison panel keeps two pinned records in view above a scrollable list. The four endings have distinct backdrops, a separate scrollable passage and persistent controls. Sound can be muted during play. The stored mute preference also applies at startup.
+- **Tests.** The story suite tests the new interviews in two orders, wrong records, resuming the recording and both personal choices. The Chrome test plays from the menu through the four endings with desktop input and with emulated touch in landscape. It measures screen bounds, tests key entry, checks hit targets, and captures diagnostic screenshots. No new runtime dependencies.
+
+
 ## Playtest and continuity pass · 14 December 2026
 
 - **Movement and staging.** Each stage in art.js defines an arrival point and a piecewise floor line. Clamp free walking and all interaction marks to that line. Speaker marks leave face clearance. Use the same coordinates for actor feet, contact shadow, and reflections. Apply foreground silhouettes after the detective, then desk lights and near rain. The world and hotspot plane share a CSS offset to clear the inventory. Check the edges whenever you replace a background.

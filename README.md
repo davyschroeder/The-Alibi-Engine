@@ -17,10 +17,11 @@ The game is in English. A mouse, touchscreen or keyboard works. For phones, turn
 - Click a person or object to walk over and investigate. Select **Scan** to see interactive areas. The gold pulse marks a lead and can be disabled in Settings.
 - Select an inventory item and then its target, or select two items to combine them. The bag icon opens item descriptions.
 - Open **Map** to travel. New destinations appear as you collect evidence. The clock follows the story. You can revisit earlier districts.
-- Open **Casebook → Deduce** to compare records. Choose a question, select two pieces of evidence, then link them. The journal includes your current leads, dialogue history and optional cases.
+- Open **Casebook → Deduce** to compare records. Choose a question and pin two photographs. Remove either pin to try a different pair. The journal includes your current leads, dialogue history and optional cases.
+- Look under **Casebook → Interviews** for the optional investigation **The fourth visit**. Bring evidence to three witnesses, compare their statements and return to the office terminal. A personal choice changes the epilogue without locking you out of any ending.
 - Use the lightbulb for the next step. Each puzzle also has a hint. You can close it, review a record, then return to the same puzzle without losing your settings.
 - The pause menu has three manual save slots. **Continue** restores the autosave. Browser storage stays on that device, browser profile and origin. Moving an HTML file or clearing site data can make saves unavailable.
-- The game includes five acts, 24 illustrated locations, five optional item quests and four endings. Some outcomes depend on earlier choices. A manual save before the upper city is useful.
+- The game includes five acts, 24 illustrated locations, five optional item quests, seven puzzles including the optional investigation, and four endings. Some outcomes depend on earlier choices. A manual save before the upper city is useful.
 
 | Key | Action |
 | --- | --- |
@@ -39,7 +40,7 @@ The game uses classic browser scripts, Canvas 2D and Web Audio. No package insta
 
 - Run `node test/playthrough.cjs` to exercise the two investigation orders, saves, puzzles and endings in a stub DOM. It also walks to all 99 targets and verifies responses and facing directions.
 - Run `node test/smoke.cjs` with Google Chrome installed to verify the offline build in a real browser. Set CHROME to the executable if needed.
-- Run `node test/browser.cjs` with Chrome and the development dependency `playwright-core@1.58.2` installed. It exercises desktop input through all four endings and emulated touch input through the first locker, journal and saved-game screens. Set `GAME_SHOTS` to an output folder to save screenshots.
+- Run `node test/browser.cjs` with Chrome and the development dependency `playwright-core@1.58.2` installed. It exercises desktop and emulated touch input through all four endings, including interviews, the evidence board, saved games, and screen geometry checks. Set `GAME_SHOTS` to an output folder to save screenshots.
 - Run `node portable.cjs` to generate a single self-contained offline HTML file. Node is only needed for development.
 - [HANDOFF.md](HANDOFF.md) describes the game state and the file layout. [ART.md](ART.md) contains the original artwork prompts.
 

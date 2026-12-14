@@ -312,3 +312,13 @@ button.pinned:hover{background:#fff0d6;color:#420c0b}
 .panel:has(.compare){height:93%}
 .records{align-content:start}
 
+/* Avoid a lingering browser highlight across scene and menu changes. */
+#stage{-webkit-tap-highlight-color:transparent}
+.end>div{position:relative}
+.pageRail{position:absolute;right:.55cqw;width:.26cqw;min-width:2px;pointer-events:none;background:#79dfd4b8}
+.end .pageRail{right:0}
+@media (hover:none){
+ .pick:active,.slot:active,.action:active,.advance:active,.tool:active,.choice:active,.square:active{outline:2px solid var(--ice);outline-offset:-2px}
+ .spot:active .dot{display:block}
+ .records,.passage,.body{scrollbar-width:none;overscroll-behavior:contain}
+}
