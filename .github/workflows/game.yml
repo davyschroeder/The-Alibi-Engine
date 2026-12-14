@@ -15,3 +15,14 @@ jobs:
           persist-credentials: false
       - run: node test/playthrough.cjs
       - run: node test/smoke.cjs
+      - name: Play with real pointer and touch input
+        run: |
+          npm install --prefix "$RUNNER_TEMP/player" --no-fund --no-audit --ignore-scripts playwright-core@1.58.2
+          NODE_PATH="$RUNNER_TEMP/player/node_modules" GAME_SHOTS=playtest node test/browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest
+          path: playtest/*.jpg
+          retention-days: 1
+          if-no-files-found: warn
