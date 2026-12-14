@@ -23,7 +23,7 @@ const sound = (() => {
   function boot(){
     if(ac){if(ac.state==='suspended')ac.resume().catch(()=>{});return}
     if(!window.AudioContext)return;
-    ac=new AudioContext();
+    try{ac=new AudioContext()}catch{return}
     const master=ac.createDynamicsCompressor();master.connect(ac.destination);
     music=nodeGain(0,master);fx=nodeGain(0,master);rain=nodeGain(0,master);
     delay=ac.createDelay(1);delay.delayTime.value=.48;
@@ -36,7 +36,7 @@ const sound = (() => {
   function mix(){
     if(!ac)return;
     const t=ac.currentTime,quiet=mute||document.hidden;
-    for(const [bus,v] of [[music,settings.music/100],[fx,settings.fx/100],[rain,(place<0||[1,3,9,10,15].includes(place)?.42:.13)*settings.fx/100]]){
+    for(const [bus,v] of [[music,settings.music/100],[fx,settings.fx/100],[rain,(place<0||[1,3,9,10,15].includes(place)?.42:[0,4,8,12,17,18,22].includes(place)?.11:.025)*settings.fx/100]]){
       bus.gain.setTargetAtTime(quiet?0:v,t,.12)
     }
   }

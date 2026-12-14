@@ -12,7 +12,7 @@ function saveAs(key,value){
   catch{return false}
 }
 const settings={music:48,fx:55,instant:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,large:false,markers:true,...read('settings',{})};
-function fresh(){return {flags:{},seen:{},proof:[],bag:[],room:0,opened:[0],visited:[0],chat:null,newMap:false,newProof:false,history:[],end:''}}
+function fresh(){return {flags:{},seen:{},drafts:{},proof:[],bag:[],room:0,opened:[0],visited:[0],chat:null,newMap:false,newProof:false,history:[],end:''}}
 let state=fresh(),titleMode=true,showScan=false,selected='',modal='',menuIndex=0,announce=[],timer,bookTab='leads',deduction=-1,pair=[],minigame=null,back='',canStore=true;
 const icons={
   map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17',
@@ -79,7 +79,11 @@ function refresh(){
     if(state.end){endScreen();return}
     displayHUD();if(state.chat)dialogue();
   }
-  if(announce.length){sound.play('clue');message('+ '+announce.join('   /   '));announce=[]}
+  if(!state.chat&&announce.length){
+    sound.play('clue');
+    if(!modal)message(announce.length<4?'+ '+announce.join('   /   '):'Casebook and map updated  ·  '+announce.length+' new entries');
+    announce=[]
+  }
   paintArt()
 }
 function applySettings(){
@@ -87,7 +91,7 @@ function applySettings(){
 }
 function fade(){const v=$('#veil');v.classList.remove('go');void v.offsetWidth;v.classList.add('go')}
 function title(){
-  stopWalk();titleMode=true;modal='';selected='';showScan=false;menuIndex=0;message('');
+  stopWalk();minigame=null;announce=[];back='';titleMode=true;modal='';selected='';showScan=false;menuIndex=0;message('');
   sound.scene(-1);spots.innerHTML=hud.innerHTML='';const commands=[];
   if(read('auto'))commands.push(['resume','Continue']);
   commands.push(['new','New Game']);
@@ -105,11 +109,12 @@ function title(){
   })
 }
 function begin(data){
-  state=data||fresh();titleMode=false;modal='';ui.innerHTML='';showScan=false;selected='';message('');pair=[];deduction=-1;
+  state=data||fresh();state.drafts??={};minigame=null;back='';announce=[];titleMode=false;modal='';ui.innerHTML='';showScan=false;selected='';message('');pair=[];deduction=-1;
   resetActor();fade();sound.scene(state.room);if(!data)act('intro');refresh();
 }
 function travel(n){
   if(!state.opened.includes(n))return;
+  if(n===state.room){back=modal='';ui.innerHTML='';return}
   state.room=n;if(!state.visited.includes(n))state.visited.push(n);
   modal='';ui.innerHTML='';selected='';showScan=false;resetActor();sound.scene(n);sound.play('move');fade();message('')
 }
@@ -154,7 +159,7 @@ function advance(pick){
   refresh()
 }
 function panel(key,titleText,sub,content,size='',backTo=''){
-  stopWalk();hover='';modal=key;back=backTo;
+  if(key!==modal)message('');stopWalk();hover='';modal=key;back=backTo;
   hud.inert=spots.inert=true;
   ui.innerHTML=`<div class="shade"><section class="panel ${size}" role="dialog" aria-modal="true" aria-label="${titleText}">
     <div class="head"><div><div class="kicker">${sub}</div><h2>${titleText}</h2></div>${sym('close','x','Close')}</div>
@@ -164,7 +169,7 @@ function panel(key,titleText,sub,content,size='',backTo=''){
 function dismiss(){
   if(modal==='dialog'){advance();return}
   if(modal==='epilogue'){title();return}
-  const dest=back;back='';modal='';ui.innerHTML='';minigame=null;
+  message('');const dest=back;back='';modal='';ui.innerHTML='';minigame=null;
   if(dest){openPanel(dest);return}
   if(titleMode)title();else refresh()
 }
@@ -191,7 +196,7 @@ function openPanel(key){
       msg('Select an item, then a target or another item. Open the bag to inspect things. Choose a selected item again to put it away.')+
       msg('Travel on the map. In the casebook, follow leads, review conversations and link pairs of evidence. Time moves with the story. You can always return.')+
       '<div class="line"></div>'+msg('M  Map  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
-      msg('Tab through targets. Enter selects. Space advances dialogue. Number keys select replies. F toggles fullscreen.','note')+actions(btn('close','Understood','action primary')),'',modal==='settings'?'settings':parent);break;
+      msg('Tab through targets. Enter selects. Space advances dialogue. Number keys select replies. F toggles fullscreen.','note')+actions(btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
   case 'new':
     panel(key,'Start a new case?','New game',msg('Your autosave will be replaced. Manual saves and discovered endings stay on this device.')+actions(btn('start','Start over','action primary')+btn('close','Cancel')),'small');break;
   case 'load':case 'slots':{
@@ -203,12 +208,14 @@ function openPanel(key){
   case 'map':{
     state.newMap=false;checkpoint();
     const targets=steps().map(s=>spotIndex[s[0]]?.[0]),order=[0,1,18,16,17,2,3,20,22,4,5,12,8,9,10,21,11,19,6,23,15,14,13,7];
-    const tiles=order.map(i=>{
-      const open=state.opened.includes(i),here=state.room===i;
+    const rooms=order.filter(n=>state.opened.includes(n));
+    const tiles=rooms.map(i=>{
+      const here=state.room===i;
       const flag=here?'HERE':targets.includes(i)&&settings.markers?'LEAD':!state.visited.includes(i)?'NEW':'';
-      return btn('go:'+i,(open?`<img class="thumb" src="${src(i)}" alt="">${flag?'<span class="flag">'+flag+'</span>':''}`:icon('lock'))+`<div class="label">${open?places[i]:'Sector '+String(order.indexOf(i)+1).padStart(2,'0')}</div>`,'place'+(here?' here':''),open?'':'disabled')
+      return btn('go:'+i,`<img class="thumb" src="${src(i)}" alt="">${flag?'<span class="flag">'+flag+'</span>':''}<div class="label">${places[i]}</div>`,'place'+(here?' here':''))
     }).join('');
-    panel(key,'Vesper City','Transit map  /  '+state.opened.length+' of 24 locations',`<div class="mapgrid">${tiles}</div>`+actions(btn('book','Casebook')+msg(steps()[0][1],'note')),'wide');break}
+    const layout=rooms.length<=6?' first':rooms.length<=12?' district':rooms.length<=20?' city':'';
+    panel(key,'Vesper City','Transit map  /  '+rooms.length+' of 24 open  ·  '+state.visited.length+' visited',`<div class="mapgrid${layout}">${tiles}</div>`+actions(btn('book','Casebook')+msg(steps()[0][1],'note')),'wide');break}
   case 'bag':
     panel(key,'Inventory','Select to use or combine',selected?tip('Using '+items[selected][0]+' · Select a second item to combine.')+inventory():inventory());break;
   case 'hint':
@@ -227,16 +234,59 @@ function chooseItem(k){
   else selected=k;
   refresh()
 }
+function caseNote(){
+  if(!f('hired'))return 'Juno’s appeal goes back to court at dawn. The phone won’t stop ringing.';
+  if(!knows('death'))return 'Mira Sen claims the city has certified her death. I need to check the register.';
+  if(!f('locker'))return 'Mira called me after her own death was registered. Len is holding a delivery for her.';
+  if(!f('truth'))return 'Two leads from the same locker. One traces a living woman. The other goes back seven years to Ward Nine.';
+  if(!knows('original'))return 'My name appears below Juno’s in the donor ledger. I need to find out what I gave away.';
+  if(!f('verdict'))return 'The uncut record implicates Mira and me. It might be enough to clear Juno.';
+  return 'The tribunal has lifted Juno’s sentence. What happens to the city’s memories is up to me.'
+}
+function leadAction(id,label){
+  const n=spotIndex[id]?.[0];
+  if(n===undefined)return btn('link:'+id.slice(4),'Link clues');
+  return n===state.room?btn('locate:'+id,label||'Locate'):btn('go:'+n,label||'Travel')
+}
+function sideStep(k){
+  switch(k){
+    case 'len':return got('letter')?['len','Give Len the sealed letter.']:['wash','Check the red apron at Spin Cycle.'];
+    case 'doctor':return got('pollen')?['doctor','Bring the glowing sample to Kade.']:got('ampoule')?['bloom','Use the sterile vial on the blue lilies.']:['vial','Collect a sterile vial from the clinic trolley.'];
+    case 'inez':return got('master')?['inez','Return the restored recording to Inez.']:!got('ribbon')?['seat','Look for the lost tape on the train.']:!got('spool')?['reel','Collect a spare reel at Radio Free Nine.']:['bagMenu','Combine the tape with the empty reel.'];
+    case 'ruth':return got('fixed')?['ruth','Return the repaired watch to Ruth.']:got('watch')?['sui','Take the stopped watch to Madam Sui.']:['coat','Look in Juno’s yellow oilskin.'];
+    case 'priest':{
+      const birds=[['birdA','wall','the office wall'],['birdB','craneB','the memorial flowers'],['birdC','craneC','the Schoolhouse rafters']];
+      const missing=birds.filter(([item])=>!got(item));
+      return missing.length?[missing[0][1],(3-missing.length)+'/3 birds · Search '+missing[0][2]+'.']:['priest','Return the three birds to Brother Ash.']
+    }
+  }
+}
+function jobs(){
+  let closed=[],open=[],available=[];
+  for(const [flag,k,title,,done] of side){
+    if(f(flag)){
+      closed.push('<div class="card"><div class="kicker">✓ Closed</div><h3>'+title+'</h3>'+msg(done,'note')+'</div>');
+      continue
+    }
+    const known=state.seen[k]||k==='ruth'&&f('watch')||k==='len'&&got('letter');
+    if(!known){if(state.opened.includes(spotIndex[k][0]))available.push(leadAction(k,tag(k)+' · '+(state.room===spotIndex[k][0]?'Here':info(k))));continue}
+    const [target,detail]=sideStep(k),bag=target==='bagMenu';
+    const unlocked=bag||state.opened.includes(spotIndex[target][0]);
+    const link=bag?btn('bag','Inventory'):unlocked?leadAction(target):'';
+    const dest=bag?'Inventory':unlocked?info(target):'Follow the main case to unlock this area';
+    open.push('<div class="card"><div class="kicker">'+tag(k)+'</div><h3>'+title+'</h3>'+msg(detail)+row(msg(dest,'note')+link)+'</div>')
+  }
+  return '<div class="split">'+[...open,...closed].join('')+'</div>'+
+    (available.length?'<div class="line"></div>'+msg('People to talk to','kicker')+actions(available.join('')):'')+
+    (!open.length&&!closed.length&&!available.length?msg('Talk to people as the city opens up. Any favors they ask will appear here.','note'):'')
+}
 function book(){
   let body=`<nav class="tabs">${Object.entries({leads:'Leads',evidence:'Evidence '+state.proof.length,deduce:'Deduce',jobs:'Side cases '+countSide()+'/5',log:'Dialogue'}).map(([k,t])=>btn('tab:'+k,t,'tab'+(bookTab===k?' on':''))).join('')}</nav>`;
   if(bookTab==='leads'){
-    body+=steps().map(([k,t])=>`<div class="card row between"><div><div class="kicker">${info(k)}</div><h3>${t}</h3></div>${btn(spotIndex[k]?'go:'+spotIndex[k][0]:'tab:deduce',spotIndex[k]?'Travel':'Link clues')}</div>`).join('')+
-      actions(btn('hint',icon('hint')+' Show hint')+btn('map','Map'))+'<div class="line"></div>'+msg('Case 09 · A dead engineer hired me to investigate her death. The hearing for my sister starts at dawn.','note')
+    body+=steps().map(([k,t])=>`<div class="card row between"><div><div class="kicker">${info(k)}</div><h3>${t}</h3></div>${leadAction(k)}</div>`).join('')+
+      actions(btn('hint',icon('hint')+' Show hint')+btn('map','Map'))+'<div class="line"></div>'+msg('Case 09 · '+caseNote(),'note')
   }else if(bookTab==='jobs'){
-    body+=`<div class="split">${side.map(([flag,k,t,task,done])=>{
-      const known=state.seen[k]||f(flag);
-      return `<div class="card"><div class="kicker">${f(flag)?'✓ Closed':known?tag(k):state.opened.includes(spotIndex[k][0])?info(k):'Undiscovered'}</div><h3>${known?t:'Unanswered call'}</h3>${msg(known?(f(flag)?done:task):'Talk to people as new districts open.','note')}</div>`
-    }).join('')}</div>`;
+    body+=jobs();
   }else if(bookTab==='log'){
     body+=state.history.length?state.history.slice().reverse().map(([i,s])=>`<div class="card"><span class="kicker">${names[i]}</span> ${s}</div>`).join(''):msg('No conversations yet.')
   }else if(bookTab==='evidence'){
@@ -249,8 +299,8 @@ function book(){
       }).join('');
       body+=msg('Compare becomes available when both records have been collected.','note')
     }else{
-      body+=tip(links[deduction][0]+' · Select two records ('+pair.length+'/2).')+row(btn('tab:deduce','Back to questions')+btn('match','Link evidence','action primary',pair.length===2?'':'disabled'))+
-        '<div class="line"></div><div class="split">'+state.proof.map(k=>card(k,true)).join('')+'</div>'
+      body+='<div class="compare">'+tip(links[deduction][0]+' · '+(pair.length?pair.map(k=>evidence[k][0]).join(' + '):'Select two records.'))+row(btn('tab:deduce','Back to questions')+btn('match','Link evidence','action primary',pair.length===2?'':'disabled'))+
+        '<span class="feedback" role="status"></span></div><div class="split">'+state.proof.map(k=>card(k,true)).join('')+'</div>'
     }
   }
   panel('book','Casebook','Act 0'+actNo()+' / '+chapters[actNo()],body,'wide')
@@ -263,7 +313,10 @@ function match(){
   const [,a,b,t,s]=links[deduction];
   if(pair.includes(a)&&pair.includes(b)){
     set('link'+deduction);if(deduction===2)unlock(6);pair=[];deduction=-1;modal='';ui.innerHTML='';say(0,s);announce.push(t);refresh()
-  }else{pair=[];book();message('That pair leaves the contradiction unresolved.');sound.play('fail')}
+  }else{
+    $('.feedback').textContent=['Compare two times from the same night.','Which two accounts mention a gull?','Compare the recorded voice with the physical gate log.'][deduction];
+    sound.play('fail')
+  }
 }
 const puzzleData={
   pin:['Locker 09','Enter the time on the certificate. Hours, then minutes.','0017','openLocker'],
@@ -275,7 +328,7 @@ const puzzleData={
 };
 const questions=[['Who drove the last train?',[7,6,0]],['Who closed the floodgate?',[6,1,7]],['Who certified the edited evidence?',[1,3,5]]];
 function puzzle(k){
-  minigame={id:k,value:({wave:'13',points:'1001',dials:'000'})[k]||'',hint:false};drawPuzzle()
+  minigame={id:k,value:state.drafts[k]||({wave:'13',points:'1001',dials:'000'})[k]||'',hint:false};drawPuzzle()
 }
 function drawPuzzle(){
   const m=minigame,k=m.id,v=m.value,[name,desc,answer]=puzzleData[k];
@@ -299,37 +352,45 @@ function drawPuzzle(){
     board=`<div class="line"></div><div class="kicker">Question ${v.length+1} of 3</div><h3>${q}</h3><div class="choices">${opts.map((who,j)=>choice(names[who],'play:'+who,j)).join('')}</div>`
   }
   const hints={pin:'The civil register lists 00:17.',wave:'Four cycles with a phase offset of two.',points:'From reset, pull the first and last levers, then the two in the middle.',melody:'Second, fourth, first, third.',dials:'Inland 3 · Midpoint 1 · Seaward 4.',trial:['Check the sealed cab log.','O.V. is the council seal.','The editor signed the negative.'][v.length]};
-  panel('puzzle',name,'Case 09 / '+places[state.room],msg(desc)+board+actions(extra+btn('play:hint','Hint'))+(m.hint?'<div class="line"></div>'+tip(hints[k]):''),'small');
+  panel('puzzle',name,'Case 09 / '+places[state.room],msg(m.error||(k==='wave'&&v===answer?'Signals aligned. Read the signal to continue.':desc),m.error?'red':'')+board+actions(extra+btn('play:hint','Hint'))+(m.hint?'<div class="line"></div>'+tip(hints[k]):''),'small');
   if(k==='wave'){
     const c=$('.wave').getContext('2d');c.fillStyle='#153341';
     for(let i=0;i<480;i+=20)c.fillRect(i,0,1,90);
     for(let i=4;i<90;i+=20)c.fillRect(0,i,480,1);
     for(const [a,fg] of [[answer,'#5bffed'],[v,'#ff9348']]){
-      c.fillStyle=fg;for(let i=0;i<480;i++)c.fillRect(i,Math.round(45+30*Math.sin(i/480*2*Math.PI*Number(a[0])+Number(a[1])*.64)),2,3)
+      c.fillStyle=v===answer?'#85ffb6':fg;for(let i=0;i<480;i++)c.fillRect(i,Math.round(45+30*Math.sin(i/480*2*Math.PI*Number(a[0])+Number(a[1])*.64)),2,3)
     }
   }
 }
 function playPuzzle(input){
   const m=minigame,k=m.id,[,,target,next]=puzzleData[k];let v=m.value;
-  const fail=()=>{sound.play('fail');message(k==='trial'?'That conflicts with the record. Try again.':'No match. Check the pattern and try again.')};
-  const solved=()=>{modal='';ui.innerHTML='';minigame=null;sound.play('clue');act(next);refresh()};
+  const fail=()=>{
+    sound.play('fail');
+    m.error=k==='trial'?'That conflicts with the record. Try again.':'No match. Check the pattern and try again.'
+  };
+  m.error='';
+  const solved=()=>{delete state.drafts[k];modal='';ui.innerHTML='';minigame=null;sound.play('clue');act(next);refresh()};
   if(input==='hint')m.hint=!m.hint;
   else if(input==='OK'){
     if(v===target){if(k==='melody')[1,3,0,2].forEach((n,j)=>setTimeout(()=>sound.play('note',[57,60,64,69][n]),j*200));solved();return}
     fail();if(['pin','melody'].includes(k))v=''
   }else if(input==='DEL')v=k==='points'?'1001':k==='pin'?v.slice(0,-1):'';
   else if(k==='trial'){
-    if(input!==target[v.length]){fail();return}
+    if(input!==target[v.length]){fail();drawPuzzle();return}
     v+=input;m.hint=false;if(v===target){solved();return}
   }else if(k==='pin'||k==='melody'){
     if(k==='melody')sound.play('note',[57,60,64,69][+input-1]);
-    v=v.length<4?v+input:input
+    if(v.length===4)m.error='Four digits entered. Confirm or clear the entry.';else v+=input
   }else if(k==='points')v=[...v].map((s,i)=>Math.abs(+input-i)<2?(s==='1'?'0':'1'):s).join('');
   else{
     const j=Number(input.at(-1)),a=v.split('');
     a[j]=(Number(a[j])+(input.startsWith('up')?1:5))%6;v=a.join('')
   }
-  m.value=v;drawPuzzle()
+  m.value=v;state.drafts[k]=v;checkpoint();
+  const focus=document.activeElement?.dataset?.a,scroll=$('.body').scrollTop;
+  drawPuzzle();
+  if(scroll)$('.body').scrollTop=scroll;
+  if(focus?.startsWith('play:')&&k!=='trial')$('[data-a="'+focus+'"]')?.focus?.({preventScroll:true})
 }
 const ends={
   air:['Open frequency','Broadcast the complete archive. No one can suppress the truth. No one can keep a secret.',
@@ -382,10 +443,14 @@ function command(a){
   if(k==='advance'){advance();return}
   if(k==='answer'){advance(a.slice(7));return}
   if(k==='play'){playPuzzle(v);return}
+  if(k!=='play')message('');
   if(k==='spot'){
     const n=state.room,x=areas[n].find(q=>q[0]===v)[2]*8.32;
-    const dest=x+(x<140?65:x>690?-65:px<x?-63:63);
-    approach(dest,()=>{dir=x>dest?1:-1;hover='';interact(v,selected);refresh()});return
+    const dest=standBy(v,x);
+    approach(dest,()=>{
+      dir=x>px?1:-1;hover='';attention=v;
+      interact(v,selected);refresh()
+    },v);return
   }
   stopWalk();
   switch(k){
@@ -399,8 +464,13 @@ function command(a){
     case 'revisit':state.end='';begin(state);return;
     case 'load':if(v)begin(read('slot'+v));else openPanel('load');return;
     case 'save':if(read('slot'+v))panel('overwrite','Overwrite slot 0'+v+'?','Manual save',actions(btn('write:'+v,'Overwrite','action primary')+btn('close','Cancel')),'small','slots');else command('write:'+v);return;
-    case 'write':message(saveAs('slot'+v,state)?'Game saved in slot 0'+v:'Saved for this tab only.');openPanel('slots');return;
+    case 'write':{
+      const saved=saveAs('slot'+v,state);openPanel('slots');
+      $('.panel .kicker').textContent=saved?'Saved in slot 0'+v:'Saved for this tab only.';return}
     case 'item':chooseItem(v);return;
+    case 'locate':
+      modal=back='';ui.innerHTML='';showScan=true;selected='';refresh();
+      hover=v;$('[data-a="spot:'+v+'"]')?.focus?.({preventScroll:true});return;
     case 'go':travel(+v);refresh();return;
     case 'scan':showScan=!showScan;refresh();return;
     case 'book':bookTab='leads';deduction=-1;pair=[];openPanel('book');return;
@@ -409,7 +479,8 @@ function command(a){
     case 'pair':{
       const scroll=$('.body').scrollTop;
       if(pair.includes(v))pair=pair.filter(k=>k!==v);else pair=[...pair.slice(-1),v];book();
-      if(pair.length!==2)$('.body').scrollTop=scroll;return}
+      $('.body').scrollTop=scroll;
+      $('[data-a="pair:'+v+'"]')?.focus?.({preventScroll:true});return}
     case 'match':match();return;
     case 'end':case 'confirm':act(a);return;
     default:openPanel(k)
@@ -426,7 +497,7 @@ stage.addEventListener('click',e=>{
 stage.addEventListener('pointerover',e=>{
   const b=e.target.closest('[data-tip]');if(!b)return;
   if(b.classList.contains('spot'))hover=b.dataset.a.slice(5);
-  focusText(b.dataset.tip)
+  focusText(hover&&!selected?'':b.dataset.tip)
 });
 stage.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]')){hover='';focusText()}});
 stage.addEventListener('input',e=>{
@@ -440,7 +511,7 @@ window.addEventListener('keydown',e=>{
   if(k==='f'){e.preventDefault();fullscreen();return}
   if(k==='escape'){
     if(modal)dismiss();
-    else if(!titleMode){if(selected||showScan){selected='';showScan=false;refresh()}else openPanel('pause')}
+    else if(!titleMode){if(tracking||px!==goal){stopWalk();refresh()}else if(selected||showScan){selected='';showScan=false;refresh()}else openPanel('pause')}
     return
   }
   if(modal==='dialog'){
@@ -454,7 +525,18 @@ window.addEventListener('keydown',e=>{
     if(k==='enter'&&!e.target.closest('button'))list[menuIndex].click();
     return
   }
-  if(modal==='puzzle'&&minigame.id==='pin'&&/^[0-9]$/.test(k)){command('play:'+k);return}
+  if(modal==='puzzle'){
+    const id=minigame.id;
+    let input='';
+    if(id==='pin'&&/^[0-9]$/.test(k))input=k;
+    if(id==='melody'&&/^[1-4]$/.test(k))input=k;
+    if(id==='points'&&/^[1-4]$/.test(k))input=String(+k-1);
+    if(id==='trial'&&/^[1-3]$/.test(k))input=String(questions[minigame.value.length][1][+k-1]);
+    if(k==='backspace'&&['pin','melody','points'].includes(id))input='DEL';
+    if(k==='enter'&&id!=='trial'&&!e.target.closest('button'))input='OK';
+    if(input){e.preventDefault();command('play:'+input)}
+    return
+  }
   const a={m:'map',c:'book',s:'scan',h:'hint',i:'bag'}[k];
   if(a&&!titleMode){if(!modal)command(a);else if(modal===a)dismiss()}
 });

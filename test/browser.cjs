@@ -46,6 +46,94 @@ async function test(browser,phone){
     await press('close');await press('bag');await shot('bag');await press('close');
     await press('pause');await press('slots');await press('save:1');await press('close');await press('title');
     await press('load');await press('load:1');await target('item:wafer').waitFor();
+    if(!phone){
+      // Everything in this route is a user input. Do not write to game state.
+      const checked=new Set();let targets=0;
+      const inspect=async()=>{
+        await page.locator('#spots .spot').first().waitFor({state:'attached'});
+        const name=await page.locator('.location strong').textContent();
+        if(checked.has(name))return;
+        const checks=await page.locator('#spots button').evaluateAll(nodes=>nodes.map(el=>{
+          const r=el.getBoundingClientRect(),at=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);
+          return [el.dataset.a,at?.closest('button')?.dataset.a]
+        }));
+        for(const [id,hit] of checks)assert.equal(hit,id,'Hit area at '+name+' for '+id+' hits '+hit);
+        checked.add(name);targets+=checks.length;
+      };
+      const go=async n=>{await press('map');await press('go:'+n);await inspect()};
+      const talk=async(...answers)=>{
+        await skip();
+        for(const a of answers){
+          await press('answer:'+a);
+          if(a.startsWith('go:')||a==='close')return;
+          if(await page.locator('.chat').count())await skip()
+        }
+      };
+      const spot=async(id,...picks)=>{await press('spot:'+id);await talk(...picks)};
+      const item=async k=>press('item:'+k);
+      const use=async(k,id,...picks)=>{await item(k);await spot(id,...picks)};
+      const mix=async(a,b)=>{await item(a);await item(b);await skip()};
+      const puzzle=async(id,seq)=>{
+        await press('spot:'+id);
+        for(const key of seq)await press('play:'+key);
+        await skip()
+      };
+      const deduce=async(i,a,b)=>{
+        await press('book');await press('tab:deduce');await press('link:'+i);
+        if(i===2){
+          await press('pair:death');await press('pair:oath');await press('match');
+          assert.ok(await page.locator('.feedback').textContent());
+        }
+        await press('pair:'+a);await press('pair:'+b);
+        if(i===2)await shot('deduction');
+        await press('match');await skip()
+      };
+      await inspect();
+      await go(0);await spot('wall');
+      // Stop an in-flight click by opening a menu. Wait past the original arrival.
+      await press('spot:exit');await press('pause');await page.waitForTimeout(1400);
+      assert.equal(await page.locator('h2').textContent(),'Investigation paused');
+      await press('settings');await page.locator('[data-setting=reduced]').check();
+      await press('close');await press('close');
+      await go(18);await spot('wash');await go(1);await spot('len');
+      await go(2);await spot('doctor','close');await spot('vial');
+      await item('wafer');await press('spot:chair');await press('play:up0');await press('close');
+      await page.reload();await press('resume');await item('wafer');await press('spot:chair');
+      assert.equal(await page.locator('.display').first().textContent(),'2');
+      for(const k of ['up0','up0','down1','OK'])await press('play:'+k);await skip();
+      await deduce(0,'death','pulse');
+      await go(4);await spot('inez','close');await puzzle('jukebox',[2,4,1,3,'OK']);
+      await go(5);await use('ampoule','bloom');await spot('desk');await spot('pump','close');
+      await go(2);await spot('doctor');
+      await go(3);await spot('bag');await spot('ticket','use:ticket','go:20');await inspect();
+      await spot('seat');await spot('hatch');await go(16);await spot('pax','close');
+      await mix('battery','coil');await go(22);await use('relay','grid');await puzzle('lever',[0,3,1,2,'OK']);
+      await spot('radio');await deduce(1,'cab','oath');
+      await go(12);await shot('booth');await spot('kit','close');await spot('reel');await mix('spool','ribbon');
+      await go(4);await spot('inez');await go(5);await spot('desk');await go(0);await spot('file');
+      await go(8);await spot('coat');await use('key','box');
+      await go(17);await spot('sui');await go(9);await spot('craneB');await spot('payphone');
+      await go(10);await spot('ruth');await spot('ruth','go:21');await inspect();
+      await spot('craneC');await spot('lesson');await spot('medkit');await spot('cots');
+      await go(19);await spot('priest');await spot('tape');
+      await go(11);await use('fuse','breaker');
+      await puzzle('sluice',['up0','up0','up0','up1','down2','down2','OK']);
+      await deduce(2,'voice','order');
+      await go(6);await spot('oren');await spot('drawers');await use('plate','film');await spot('oren');
+      await go(23);await shot('press');await use('plate','press','openPress');
+      await go(15);await use('writ','rin','cycle');
+      await go(14);await shot('office-link');await spot('voss','body','accept');await spot('lap');
+      await go(13);await puzzle('stand',[7,6,7,1]);await go(6);await use('root','vault','halo');await inspect();
+      await press('map');await shot('full-map');await press('close');await press('book');await press('tab:jobs');await shot('closed');await press('close');
+      for(const ending of ['air','dark','pact','chorus']){
+        await press('spot:core');await press('confirm:'+ending);await press('end:'+ending);
+        assert.match(await page.locator('.end .micro').textContent(),/24 \/ 24 sites.*17 clues.*5 \/ 5 side cases/);
+        await press('revisit')
+      }
+      assert.equal(checked.size,24);assert.equal(targets,99);
+      console.log('PASS Chrome desktop,',checked.size,'locations,',targets,'hit targets, interrupted walk, restored puzzle, full campaign, four endings.')
+    }
+
     assert.deepEqual(errors,[]);
     console.log('PASS',phone?'mobile touch':'desktop pointer and keyboard','including walking, dialogue, scan, map, locker, casebook and slots');
   }catch(e){console.error(errors);await shot('failure');throw e}

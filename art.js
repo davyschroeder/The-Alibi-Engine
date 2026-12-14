@@ -89,8 +89,18 @@ const lightRig=[
  [[10,36,'ff3118',68],[49,8,'ff9f36',133],[91,69,'4aff9a',42]],[[17,40,'08ffdb',123],[80,55,'ff9427',123]],
  [[17,44,'24ff4c',137],[70,12,'5eaaff',144],[84,51,'ffad26',83]],[[22,45,'ff9523',88],[71,57,'ffac29',113]]
 ];
-const rains={0:[.29,.04,.47,.44],4:[.345,.19,.37,.31],8:[.43,.13,.21,.34],12:[.34,.16,.38,.4],18:[.39,.18,.4,.43],22:[.31,.1,.61,.3]};
-const bases=[85,86,86,87,83,84,86,88,84,85,87,86,86,84,84,85,89,87,89,87,86,87,85,85];
+// Separate panes, leaving mullions, walls, equipment and interior floors dry.
+const rains={
+  0:[[.29,.17,.12,.27],[.43,.08,.19,.28],[.64,.15,.087,.17]],
+  1:[[.335,.14,.338,.58],[.28,.6,.48,.4]],
+  3:[[.29,0,.60,.59],[0,.59,1,.41]],
+  4:[[.343,.176,.395,.30]],8:[[.427,.16,.215,.30]],
+  12:[[.328,.197,.384,.18],[.461,.377,.235,.21]],
+  15:[[.276,0,.44,.49],[.276,.49,.5,.5]],
+  17:[[.44,.125,.23,.33]],
+  18:[[.37,.157,.194,.44],[.586,.095,.229,.29]],
+  22:[[.267,.101,.485,.26],[.758,.108,.223,.181]]
+};
 const lights=new Map();
 function halo(x,y,col,r,a,ratio=1){
   if(!lights.has(col)){
@@ -101,54 +111,227 @@ function halo(x,y,col,r,a,ratio=1){
   }
   ctx.globalAlpha=Math.min(1,Math.max(0,a));ctx.drawImage(lights.get(col),x-r,y-r*ratio,2*r,2*r*ratio);ctx.globalAlpha=1;
 }
+// Walkable floor segments in canvas pixels. Each node is [x, ground].
+// The safe lane goes around furniture. Actor height follows the stage perspective.
+const stages=[
+  [214,[[78,409],[307,418],[456,424],[709,402]]],
+  [394,[[336,395],[478,412],[680,417]]],
+  [468,[[184,409],[380,393],[640,397]]],
+  [464,[[166,414],[366,412],[656,400]]],
+  [386,[[221,379],[361,391],[711,397]]],
+  [386,[[245,407],[402,383],[655,407]]],
+  [300,[[132,399],[409,393],[557,410]]],
+  [344,[[276,407],[410,420],[561,407]]],
+  [405,[[269,409],[412,395],[506,411]]],
+  [393,[[328,397],[521,419],[717,417]]],
+  [431,[[355,409],[517,392],[690,405]]],
+  [321,[[182,392],[421,404],[562,391]]],
+  [515,[[374,422],[486,426],[593,418]]],
+  [308,[[201,409],[482,392],[660,401]]],
+  [307,[[203,385],[413,401],[689,394]]],
+  [488,[[263,402],[402,410],[691,397]]],
+  [332,[[244,414],[491,421],[707,419]]],
+  [381,[[288,409],[390,394],[481,404]]],
+  [302,[[184,412],[394,400],[681,418]]],
+  [320,[[244,414],[423,405],[657,410]]],
+  [340,[[154,406],[383,411],[664,397]]],
+  [414,[[292,403],[438,399],[688,418]]],
+  [475,[[308,436],[422,442],[571,432]]],
+  [315,[[248,445],[470,436],[710,417]]]
+];
+const heights=[274,245,248,223,248,218,237,196,251,217,313,232,299,213,218,243,263,280,245,282,236,227,283,278];
+// Foreground silhouettes are cut from the same plate, in the same coordinate
+// system. No duplicate art, no second scaling pass. Draw over shadow and coat.
+const foreground={
+  1:[[0,284,228,265,228,289,164,309,164,378,0,440]],
+  4:[[0,352,55,352,59,338,83,338,86,355,166,355,188,365,204,367,211,362,260,362,267,387,249,468,0,468]],
+  8:[[0,299,166,296,216,306,237,380,220,413,0,435]],
+  10:[[0,314,99,311,99,368,143,396,194,449,194,468,0,468]],
+  12:[[0,279,485,279,480,321,498,321,498,335,512,335,512,327,552,327,552,310,618,310,618,361,659,363,659,468,0,468]],
+  14:[[0,328,21,328,38,355,38,376,230,376,248,394,248,468,0,468]],
+  16:[[0,353,101,365,154,337,191,362,229,356,239,411,0,445],[687,367,753,367,753,294,832,293,832,468,690,468]],
+  17:[[0,321,277,317,277,376,250,378,250,423,0,468],[505,257,532,257,553,302,575,398,575,468,528,468]],
+  18:[[0,323,80,337,80,438,0,465]],
+  20:[[619,402,676,398,727,302,832,302,832,468,786,450]],
+  21:[[0,321,175,320,198,337,276,330,297,344,310,380,310,468,0,468]],
+  22:[[0,309,274,309,281,320,281,364,214,363,213,468,0,468],[199,381,215,366,275,366,293,379,292,391,278,395,294,468,203,468],[536,319,604,314,606,280,685,280,685,233,832,233,832,468,535,468]],
+  23:[[0,259,124,259,169,327,165,435,118,468,0,468],[351,425,390,410,392,389,461,389,488,377,533,356,604,356,647,361,647,468,351,468],[780,343,832,340,832,468,780,468]]
+};
+function drawForeground(room,bg){
+  const layers=foreground[room];if(!layers)return;
+  ctx.save();ctx.beginPath();
+  for(const p of layers){
+    ctx.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)ctx.lineTo(p[i],p[i+1]);ctx.closePath()
+  }
+  ctx.clip();ctx.drawImage(bg,0,0,832,468);ctx.restore()
+}
+function floorAt(room,x){
+  const lane=stages[room][1];
+  for(let i=1;i<lane.length;i++){
+    const [a,y]=lane[i-1],[b,z]=lane[i];
+    if(x<=b)return y+(z-y)*(Math.max(x,a)-a)/(b-a)
+  }
+  return lane.at(-1)[1]
+}
+function reachable(room,x){
+  const lane=stages[room][1];return Math.min(lane.at(-1)[0],Math.max(lane[0][0],x))
+}
+// Give each speaker room, including desks shared with someone else's hotspot.
+const marks={
+  len:347,crate:336,locker:566,soda:666,doctor:568,inez:230,piano:275,ash:253,
+  oren:522,film:554,ruth:369,bollard:356,kit:382,mixer:490,reel:579,
+  stand:211,voss:318,lap:553,rin:275,pax:430,sui:462,priest:266,
+  finch:612,press:296,posterWall:677,safe:710,grid:319,radio:558
+};
 let px=280,goal=280,dir=1,walk=0,arrive=null,hover='',lastTick=0,elapsed=0;
+let tracking='',attention='',lastRing=-8;
 function resetActor(){
-  px=goal=[215,385,490,505,409,393,263,280,269,391,489,321,462,293,302,505,422,419,314,265,321,453,540,545][state.room];
-  dir=px>415?-1:1;walk=0;arrive=null;hover=''
+  stopWalk();px=goal=stages[state.room][0];dir=px>415?-1:1;
+  hover=attention='';lastRing=elapsed-5
 }
-function approach(x,doNext=null){
-  goal=Math.max(59,Math.min(769,x));dir=goal>px?1:-1;arrive=doNext;
-  if(settings.instant||settings.reduced){px=goal;walk=0;const cb=arrive;arrive=null;cb?.()}
+function standBy(id,target){
+  const n=state.room,space=Math.round(heights[n]*.3);
+  if(id in marks)return marks[id];
+  const left=target-space,right=target+space;
+  if(left<reachable(n,left))return reachable(n,right);
+  if(right>reachable(n,right))return reachable(n,left);
+  return Math.abs(px-target)>=space*.78&&Math.abs(px-target)<space*1.25?px:px<target?left:right
 }
-function stopWalk(){goal=px;arrive=null;walk=0}
-const heights=[280,254,253,216,240,217,244,172,225,204,316,208,269,199,215,228,267,302,238,272,236,206,242,276];
+function land(){
+  px=goal;walk=0;
+  const cb=arrive;arrive=null;tracking='';cb?.()
+}
+function approach(x,doNext=null,target=''){
+  const dest=reachable(state.room,x),direction=Math.sign(dest-px);
+  if(dir!==direction)walk=0;
+  if(direction)dir=direction;
+  goal=dest;arrive=doNext;tracking=target;attention='';
+  if(settings.instant||settings.reduced||Math.abs(px-goal)<3)land()
+}
+function stopWalk(){goal=px;arrive=null;walk=0;tracking=''}
+function moveActor(dt){
+  if(px===goal)return;
+  const h=heights[state.room],stride=.48*h;
+  const travel=Math.min(Math.abs(goal-px),dt*Math.min(370,h*1.26+15));
+  const contact=Math.floor((walk+stride*.18)/stride);
+  px+=Math.sign(goal-px)*travel;walk+=travel;
+  if(Math.floor((walk+stride*.18)/stride)!==contact)sound.play('step');
+  if(Math.abs(goal-px)<.5)land()
+}
+const handHeld=new Set(['chart','grid','radio','pc','chair','voss','lap','phone','payphone','mixer','sluice','film','core','tape','hatch']);
 function actor(t,room){
   const sheet=bitmap('vale');
   if(!sheet.naturalWidth)return;
-  const x=Math.round(px),y=Math.round(bases[room]*4.68),h=heights[room];
-  const phase=walk?Math.floor(walk/(h*.21))%4:0;
-  const frame=walk?[1,2,3,4][phase]:(showScan||selected||state.chat?5:0);
+  const x=Math.round(px),y=Math.round(floorAt(room,x));
+  const h=Math.round(heights[room]*(1+(y-405)*.0015));
+  const phase=walk?Math.floor(walk/(heights[room]*.24))%4:0;
+  const checking=state.chat?handHeld.has(attention):showScan||selected;
+  const frame=walk?phase+1:checking?5:0;
   const sx=frame%3*256,sy=Math.floor(frame/3)*256;
-  const bob=walk?(phase%2?-2:1):Math.round(Math.sin(t*1.82)*.95);
-  const w=Math.round(h*1.045),ox=-Math.floor(w/2);
+  const bob=walk?(phase%2?-1:1):Math.round(Math.sin(t*1.82)*.85);
+  const w=Math.round(h*256/249),ox=-Math.round(w*[128,131,131,134,131,129][frame]/256);
   let nearest=0,color='ff9766',strength=0;
   for(const [a,b,col,r] of lightRig[room]){
     const v=r/(100+Math.abs(a*8.32-x)+Math.abs(b*4.68-y+h*.55)*.32);
     if(v>strength){strength=v;nearest=a*8.32;color=col}
   }
   ctx.save();ctx.translate(x,y);
-  ctx.fillStyle='#070311ab';ctx.beginPath();ctx.ellipse(0,0,w*.24,6,0,0,7);ctx.fill();
-  const sprite=()=>ctx.drawImage(sheet,sx,sy,256,249,ox,-h+bob,w,h-bob);
-  ctx.save();ctx.transform(dir,0,(nearest-x)*.002,-.25,0,0);
-  ctx.globalAlpha=.42;sprite();ctx.restore();
+  const sprite=()=>ctx.drawImage(sheet,sx,sy,256,frame<3?248:249,ox,-h+bob,w,h-bob);
+  ctx.fillStyle='#070311a8';ctx.beginPath();ctx.ellipse(0,0,w*(walk?.29:.18),5,0,0,7);ctx.fill();
+  // Reflections fall straight down on polished surfaces. Dry rooms get contact shadows only.
+  if([1,2,3,4,6,7,9,10,11,13,14,15,18,19,20].includes(room)){
+    ctx.save();ctx.transform(dir,0,(nearest-x)*.00022,-.56,0,0);
+    ctx.globalAlpha=.23;sprite();ctx.restore()
+  }
   ctx.scale(dir,1);sprite();
   ctx.globalCompositeOperation='lighter';
-  halo(5,-h*.923+bob,'ffa62c',11,.62+.19*Math.sin(t*3));
-  halo(-h*.12,-h*.57,color,h*.38,.10*Math.min(1,strength));
+  halo(3,-h*.916+bob,'ffa62c',10,.48+.16*Math.sin(t*3));
+  halo((nearest-x)*dir>0?h*.12:-h*.12,-h*.59,color,h*.31,.11*Math.min(1,strength));
   if(frame===5)halo(h*.16,-h*.76,'1fe9ff',h*.23,.49+.10*Math.sin(t*4));
+  ctx.restore()
+}
+// Stage-specific animation is anchored to the painted prop, behind live actors.
+const speakers={1:[2,112,178],2:[3,701,146],4:[4,124,122],6:[5,646,259],
+  10:[9,161,155],12:[10,218,230],15:[11,101,179],16:[12,562,174],
+  17:[13,666,231],19:[14,142,146],23:[15,495,180]};
+function practicals(n,t){
+  const who=state.chat?.lines[state.chat.index]?.[0],voice=speakers[n];
+  ctx.save();
+  ctx.globalCompositeOperation='lighter';
+  if(voice&&voice[0]===who){
+    const [,x,y]=voice;
+    halo(x,y,'ffa751',74,.13+.035*Math.sin(t*5))
+  }
+  if(n===0&&!f('hired')&&!state.seen.phone){
+    const ring=(t-lastRing);
+    if(!settings.reduced&&ring>6.5){lastRing=t;sound.play('ring')}
+    halo(554,248,'ffaf33',32,settings.reduced?.34:ring<.76?.46+.22*Math.sin(32*t):.07)
+  }
+  if(n===14){ // Voss is present via secure videolink over his empty chair
+    const atlas=bitmap('portraits');
+    if(atlas.naturalWidth){
+      const size=atlas.naturalWidth/3;
+      const a=who===7?.89:.62;
+      halo(399,203,'3acaff',101,.28);
+      ctx.globalCompositeOperation='source-over';ctx.fillStyle='#072438';ctx.globalAlpha=.94;ctx.fillRect(357,151,84,86);
+      ctx.globalCompositeOperation='lighter';ctx.globalAlpha=a;ctx.drawImage(atlas,size+4,size*2+4,size-8,size-8,358,152,82,82);
+      ctx.globalCompositeOperation='source-over';ctx.fillStyle='#042134';ctx.globalAlpha=.34;
+      for(let y=152;y<235;y+=3)ctx.fillRect(358,y,82,1);
+      ctx.globalAlpha=1;ctx.fillStyle='#7fffe8';ctx.fillRect(357,151,83,1);
+      ctx.fillRect(357,234,84,1);ctx.fillRect(358,Math.floor(153+t*26%80),82,1);
+      ctx.globalCompositeOperation='lighter'
+    }
+    halo(90,287,'ff620d',117,.21+.06*Math.sin(12*t)+.07*Math.sin(17*t))
+  }
+  if(n===16&&!settings.reduced){
+    const p=t%3.8;
+    if(p<.74){
+      halo(587,259,'ffeaba',49,.54+.29*Math.sin(t*29));
+      for(let i=0;i<8;i++){
+        const s=(p+i*.04)% .31;
+        ctx.fillStyle='#ffce5f';ctx.fillRect(Math.floor(586+Math.sin(i*24)*s*119),Math.floor(256-156*s+510*s*s),2,2)
+      }
+    }
+  }
+  if(n===22){
+    if(!f('powered')){
+      ctx.globalCompositeOperation='source-over';ctx.fillStyle='rgba(4,15,20,.89)';
+      ctx.beginPath();ctx.moveTo(64,133);ctx.lineTo(220,142);ctx.lineTo(227,247);ctx.lineTo(70,254);ctx.fill();
+      ctx.fillStyle='#c35329';ctx.fillRect(82,234,7,3)
+    }
+    for(let i=0;i<4;i++){
+      const on=f('powered')&&(f('points')||(state.drafts?.points||'1001')[i]==='1');
+      const x=370+51*i,light=on?'52ff98':'ff382d';
+      ctx.globalCompositeOperation='lighter';halo(x,240,light,17,.51);
+      ctx.fillStyle='#'+light;ctx.fillRect(x-2,238,5,4)
+    }
+  }
+  if(n===11&&f('fused'))halo(102,253,'3effad',46,.48);
+  if(n===7)halo(417,123,'fd1911',174,.16+.072*Math.sin(t*2.7));
+  ctx.restore()
+}
+function deskLights(n,t){
+  if(n!==12)return;
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const live=state.chat?.lines[state.chat.index]?.[0]===10;
+  for(let i=0;i<8;i++){
+    const height=2+Math.floor((live?10:4)*(1+Math.sin(i*68+t*13)));
+    ctx.fillStyle=i>5?'#ff8b38':'#9bffbe';ctx.fillRect(272+i*8,314-height,3,height)
+  }
+  if(live)halo(278,254,'ff2e51',28,.49);
   ctx.restore()
 }
 // Heat rises over the counter. Distant lamps move behind the window frames.
 function detailsInMotion(room,t){
-  if(room===1||room===11||room===14){
-    const [x,y]=room===1?[170,234]:room===11?[402,302]:[86,289];
+  if(room===1||room===14){
+    const [x,y]=room===1?[170,234]:[86,289];
     for(let i=0;i<15;i++){
       const p=(t*.33+i*.129)%1;
       halo(x+Math.sin(i*37+p*4)*17,y-p*69,'ede1cf',14+p*22,.055*(1-p),1.5)
     }
   }
   if([0,4,8,12,17,18].includes(room)){
-    const [x1,x2,y]=({0:[254,517,118],4:[294,590,158],8:[393,529,152],12:[302,572,177],17:[339,482,131],18:[419,633,172]})[room];
+    const [x1,x2,y]=({0:[357,501,118],4:[294,590,158],8:[393,529,152],12:[390,562,147],17:[360,539,126],18:[311,452,172]})[room];
     for(let i=0;i<2;i++){
       const p=(t*.067+i*.51)%1,x=x1+(x2-x1)*(i?p:1-p),v=y+i*19-Math.round(15*p);
       halo(x,v,i?'ff3066':'56baff',13,.17,0.5);
@@ -158,12 +341,12 @@ function detailsInMotion(room,t){
 }
 const pickups={wall:'birdA',wash:'letter',bag:'coil',vial:'vial',seat:'ribbon',bloom:'sample',coat:'watch',craneB:'birdB',reel:'spool',craneC:'birdC',medkit:'fuse',drawers:'plate'};
 const motes=Array.from({length:400},(_,i)=>[Math.random(),Math.random(),(i%8+3)/10]);
-function rain(t,box,amount){
+function rain(t,box,amount,first=0){
   const [x,y,w,h]=box;
   ctx.save();ctx.beginPath();ctx.rect(x*832,y*468,w*832,h*468);ctx.clip();
   ctx.fillStyle='#b8d2ff';
   for(let i=0;i<amount;i++){
-    const [a,b,d]=motes[i],yy=((b+t*d*1.1)%1),xx=(a-yy*.077+1)%1;
+    const [a,b,d]=motes[(first+i)%motes.length],yy=((b+t*d*1.1)%1),xx=(a-yy*.077+1)%1;
     ctx.globalAlpha=.07+d*.24;ctx.fillRect(Math.floor((x+w*xx)*832),Math.floor((y+h*yy)*468),1,Math.floor(10*d));
   }
   ctx.restore()
@@ -173,9 +356,11 @@ function drawFrame(ms){
   if(ms-lastTick<1000/48)return;
   const dt=Math.min(.09,(ms-lastTick)/1000);lastTick=ms;
   if(!settings.reduced)elapsed+=dt;
+  // Arrival can change the room. Finish it before sampling any scene data.
+  if(!titleMode)moveActor(dt);
   const t=elapsed,room=titleMode?-1:state.room;
   let bg=bitmap(titleMode?'rain':room);
-  if(!bg.naturalWidth)return;
+  if(!bg.naturalWidth){ctx.fillStyle='#080916';ctx.fillRect(0,0,832,468);return}
   ctx.drawImage(bg,0,0,832,468);
   if(room<0){
     ctx.globalCompositeOperation='lighter';
@@ -185,29 +370,24 @@ function drawFrame(ms){
     if(!settings.reduced)rain(t,[0,0,1,1],220);
     return
   }
-  if(Math.abs(goal-px)>1){
-    const d=Math.min(Math.abs(goal-px),dt*331);
-    px+=Math.sign(goal-px)*d;
-    if(Math.floor((walk+d)/46)!==Math.floor(walk/46))sound.play('step');
-    walk+=d;
-  }else{
-    walk=0;
-    if(arrive){const cb=arrive;arrive=null;cb()}
-  }
   const outside=[1,3,9,10,15].includes(room);
-  if(!settings.reduced&&(outside||rains[room]))rain(t,rains[room]||[0,0,1,1],outside?300:110);
+  if(!settings.reduced){
+    if(rains[room])rains[room].forEach((box,i)=>rain(t,box,Math.ceil(box[2]*box[3]*390),i*125));
+    else if(outside)rain(t,[0,0,1,1],262)
+  }
   ctx.globalCompositeOperation='lighter';
   for(const [i,[x,y,col,r]] of lightRig[room].entries()){
     const flicker= Math.sin((i+1)*1.61*t+room)*.064 + Math.sin(6.7*t+i)*.026;
     const flash=(i===0&&Math.sin(t*2.1)>.978&&Math.sin(39*t)>0);
     const level=(.24+flicker)*(flash?.3:1);
     halo(x*8.32,y*4.68,col,r,level);
-    halo(x*8.32,390,col,r*.61,level*.48,.29);
+    if(![12,17,22,23].includes(room))halo(x*8.32,409,col,r*.61,level*.36,.22);
     if(outside||room===6||room===11){
+      if(x*8.32<stages[room][1][0][0]-30||x*8.32>stages[room][1].at(-1)[0]+30)continue;
       for(let j=0;j<21;j++){
         const w=Math.sin(j*827+t*2)*17+23;
         ctx.fillStyle='#'+col;ctx.globalAlpha=.055+.052*Math.sin(j+t*3);
-        ctx.fillRect(Math.round(x*8.32+Math.sin(j*94+t)*26-w/2),Math.floor(345+j*4.4),w,1);
+        ctx.fillRect(Math.round(x*8.32+Math.sin(j*94+t)*26-w/2),Math.floor(400+j*3.1),w,1);
       }ctx.globalAlpha=1;
     }
   }
@@ -225,15 +405,18 @@ function drawFrame(ms){
       if(storm>15&&storm<15.39)halo(436,58,'88baff',470,Math.sin((storm-15)*8)*.25);
     }
   }
+  practicals(room,t);
   for(const [id,,x,y] of areas[room]){
     if(pickups[id]&&!f(pickups[id])){
       const p=.25+.18*Math.sin(t*3.4+x);halo(x*8.32,y*4.68,'63eedb',23,p);
       ctx.fillStyle='#b8fff6';ctx.fillRect(Math.round(x*8.32),Math.round(y*4.68),2,2)
     }
-    if(hover===id||isLead(id)||showScan){
-      const hot=hover===id;
+    if(!state.chat&&(hover===id||tracking===id||isLead(id)||showScan)){
+      const hot=hover===id||tracking===id;
       halo(x*8.32,y*4.68,hot?'73eeff':'ffab42',hot?65:41,(hot?.41:.21)+.085*Math.sin(4*t))
     }
   }
-  ctx.globalCompositeOperation='source-over';actor(t,room)
+  ctx.globalCompositeOperation='source-over';actor(t,room);
+  drawForeground(room,bg);deskLights(room,t);
+  if(!settings.reduced&&outside)rain(t,[0,0,1,1],56,300)
 }

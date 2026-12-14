@@ -158,3 +158,48 @@ body:after{content:'Rotate your device for a larger view';font:13px monospace;po
  .reveal .spot .dot,.reveal .spot .tag{display:block}
  .bag{scrollbar-width:none}
 }
+
+/* Keep navigation and comparison guidance visible when evidence fills the panel. */
+.panel:has(.compare) .tabs{position:static}
+.tabs,.compare{position:sticky;top:0;z-index:6;background:#0a0e19;padding:.48cqw .15cqw;margin:0 0 .75cqw;box-shadow:0 .4cqw .4cqw #080b16a3}
+.compare .tip{margin-bottom:.55cqw}
+.feedback{color:#ffb384;display:block;font-size:1.26cqw}
+.feedback:not(:empty){padding-top:.55cqw}
+.body:has(.tabs){scroll-padding-top:5cqw}
+.body:has(.compare){scroll-padding-top:11cqw}
+.mapgrid.first{grid-template-columns:repeat(3,minmax(0,1fr))}
+.mapgrid.first .place{height:14cqw}
+.mapgrid.district{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mapgrid.district .place{height:10.45cqw}
+.mapgrid.city{grid-template-columns:repeat(5,minmax(0,1fr))}
+.mapgrid.first .label,.mapgrid.district .label{font-size:1.32cqw}
+.mapgrid.first .flag,.mapgrid.district .flag{font-size:1.12cqw}
+.mapgrid.first .place:only-child{grid-column:2}
+.place.here{box-shadow:inset 0 0 0 1px var(--ice)}
+#spots[inert]{visibility:hidden}
+#hud[inert]{opacity:.25}
+#stage:has(.chat) #toast{display:none}
+.shade:has(.compare),.shade:has(.wave),.shade:has(.keys),.shade:has(.display),.shade:has(.tone){animation:none}
+@container (max-width:900px){
+ .body,.body p,.body h3,.tip,.setting,.body .note,.speech,.choice,.end p{font-size:1.7cqw;line-height:1.35}
+ .tag,.micro,.action,.tool,.kicker,.tab,.advance,.place .label,.place .flag{font-size:1.29cqw;letter-spacing:.025em}
+ .mapgrid .place .label{font-size:1.28cqw}
+ .mapgrid.first .label,.mapgrid.district .label{font-size:1.56cqw}
+ .panel.small{width:66%}
+ .slot,.bottom .square{height:4.7cqw;width:4.7cqw}
+ .slot canvas{width:3.72cqw}
+ .slot.empty{display:none}
+ .square,.tool,.action,.tab,.keys button{min-height:4.55cqw}
+ .square{width:4.55cqw}
+ .choice,.advance{min-height:4cqw}
+ .options button{min-height:4cqw}
+ .options canvas{height:1.95cqw}
+ .body:has(.tabs){scroll-padding-top:6cqw}
+ .body:has(.compare){scroll-padding-top:16cqw}
+ .bag{gap:.67cqw}
+ .box{width:93%}
+ .large .speech,.large .choice,.large .body p{font-size:1.95cqw}
+ .action{padding:0 .88cqw}
+ .body .actions{align-items:center}
+}
+
