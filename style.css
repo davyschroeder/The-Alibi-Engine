@@ -215,3 +215,22 @@ body:after{content:'Rotate your device for a larger view';font:13px monospace;po
 #spots .spot.enroute .tag{color:var(--ice);border-color:var(--ice)}
 #spots .spot.enroute .dot{background:var(--ice)}
 
+
+.witness{display:flex;align-items:center;gap:1.2cqw;margin:.75cqw 0}
+.witness>div{flex:1}
+.witness .portrait{width:6.4cqw;height:6.4cqw}
+.witness span.aqua{margin-right:1cqw}
+.interview{width:68%}
+.interview .card{padding:.75cqw 1cqw}
+.interview .card h3{margin:.16cqw 0}
+.response{padding:.55cqw .8cqw;background:#251c1c;border-left:2px solid var(--gold);color:#ffc57c;margin-bottom:.75cqw;font-size:1.28cqw}
+.slots{display:flex;gap:.45cqw;margin:1.4cqw 0}
+.slots b{width:33%;border:1px solid #335361;background:#071821;padding:1cqw;color:var(--ice);text-align:center}
+.tool.prompt{position:absolute;left:50%;transform:translateX(-50%);color:var(--ice);border-color:#59a6b0;background:#0b1c28ee}
+@container (max-width:900px){
+ .interview{width:86%}
+ .response{font-size:1.65cqw}
+ .tool.prompt{max-width:29cqw;font-size:1.24cqw}
+ .tab{padding:0 .72cqw}
+}
+

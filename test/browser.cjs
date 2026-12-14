@@ -138,9 +138,23 @@ async function test(browser,phone){
       await go(14);await shot('office-link');await spot('voss','body','accept');await spot('lap');
       await go(13);await puzzle('stand',[7,6,7,1]);await go(6);await use('root','vault','halo');await inspect();
       await press('map');await shot('full-map');await press('close');await press('book');await press('tab:jobs');await shot('closed');await press('close');
+      for(const [id,bad,good] of [['doctor','oath','pulse'],['kit','song','cab'],['rin','order','original']]){
+        await press('book');await press('tab:interviews');await press('probe:'+id);
+        await press('present:'+id+':'+bad);
+        if(id==='doctor')await shot('interview');
+        await press('present:'+id+':'+good);await skip()
+      }
+      await press('book');await press('tab:interviews');await shot('statements');
+      await press('probe:pc');await press('play:3');await press('fieldnotes');await press('probe:pc');
+      await target('play:1').waitFor();await shot('recording');
+      await press('play:1');await press('play:2');await press('play:OK');await talk('trustRin');
+      await go(7);
+
       for(const ending of ['air','dark','pact','chorus']){
         await press('spot:core');await press('confirm:'+ending);await press('end:'+ending);
         assert.match(await page.locator('.end .micro').textContent(),/24 \/ 24 sites.*17 clues.*5 \/ 5 side cases/);
+        assert.match(await page.locator('.end').innerText(),/Rin knocks|Rin brings/);
+        if(ending==='chorus')await shot('outcome');
         await press('revisit')
       }
       assert.equal(checked.size,24);assert.equal(targets,99);

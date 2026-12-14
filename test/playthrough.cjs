@@ -87,6 +87,33 @@ function exercise(){
   console.log('PASS',state.visited.length,'locations,',areas.flat().length,'hotspots,',countSide(),'side cases,',state.proof.length,'evidence records, both lead orders, 4 endings and save/load.');
   // Probe every hotspot on an otherwise untouched set, using actual movement.
   const finalState=read('auto');
+  // Three optional interviews, abandon/reload and two versions of the coda.
+  for(const order of [['rin','kit','doctor'],['doctor','rin','kit']]){
+    begin(JSON.parse(JSON.stringify(finalState)));
+    for(const id of order){
+      const witness=interviews[id];
+      cmd('book');cmd('tab:interviews');cmd('probe:'+id);
+      assert.equal(state.room,spotIndex[id][0]);assert.equal(modal,'interview');
+      for(const key of witness.options.filter(k=>k!==witness.answer)){
+        cmd('present:'+id+':'+key);
+        assert.equal($('.response').textContent,witness.feedback[key]);
+        assert.ok(!interviewed(id))
+      }
+      cmd('present:'+id+':'+witness.answer);skip();assert.ok(interviewed(id))
+    }
+    assert.ok(recordingReady());cmd('book');cmd('tab:interviews');cmd('probe:pc');
+    inputs(1,2,3,'OK');assert.ok(!f('recording'));inputs('DEL','DEL','DEL',3);
+    cmd('fieldnotes');cmd('probe:pc');assert.equal(minigame.value,'3');
+    cmd('close');begin(read('auto'));spot('pc');assert.equal(minigame.value,'3');
+    cmd('play:1');cmd('play:2');cmd('play:OK');
+    begin(read('auto'));const trust=order[0]==='rin';skip(trust?'trustRin':'keepCoat');
+    assert.equal(f('trustRin'),trust);assert.equal(f('keepCoat'),!trust);
+    assert.ok(!recordingReady());go(7);spot('core');cmd('confirm:chorus');cmd('end:chorus');
+    assert.ok(ui.innerHTML.includes(trust?'Rin knocks':'a needle in the lining'));
+    assert.ok(ui.innerHTML.includes('Brother Ash unfolds'));cmd('revisit')
+  }
+  console.log('PASS three interviews in two orders, six objections, the recording, reload, two personal outcomes and witness epilogue.');
+
   assert.equal(stages.length,places.length);
   let probes=0;
   settings.instant=false;

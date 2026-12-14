@@ -172,6 +172,83 @@ function interact(id,using=''){
   }
   act(id,using)
 }
+// Optional investigation. A witness only sees a record Silas has collected.
+// These are separate field notes, never replacements for evidence or favors.
+const interviews={
+  doctor:{
+    face:3,ready:()=>knows('pulse'),
+    question:'Which record lets Kade identify the second person on the scan?',
+    options:['death','pulse','oath'],answer:'pulse',
+    feedback:{death:'The certificate has an empty pulse field. I need a live trace.',oath:'Voss described a noise. I need a medical reading.'},
+    note:'Six months ago · GLASS. My own pulse was stored as a reference. I asked Kade to keep the slide.',
+    lines:['There’s a second line under Mira’s heartbeat. Whose is it?',
+      [3,'Yours. Six months ago you came in with a strip of glass wrapped in a bus ticket. You wanted me to keep your pulse outside the network.'],
+      'Why would I need an alibi for being alive?',
+      [3,'You said the next man through my door would have your face and a very good reason to doubt he was you. You made me write down one word. Glass.']]
+  },
+  kit:{
+    face:10,ready:()=>knows('city')&&knows('cab')&&knows('song'),
+    question:'Which recording contains the mechanical sound Kit used to identify a caller?',
+    options:['song','oath','cab'],answer:'cab',
+    feedback:{song:'The four notes were played deliberately. Kit needs an accidental sound.',oath:'Voss remembers a sound. Kit needs the actual recording.'},
+    note:'Two years ago · SALT. A caller with my voice left a message on a shipping frequency.',
+    lines:['Can you isolate the sound behind Juno’s voice?',
+      [10,'A seat spring. Two years ago a man called during the salt report and played me that very squeak. He wanted his voice on tape.'],
+      'You kept it?',
+      [10,'I keep everything. Listen.'],
+      'My voice comes through the static. If I ask for this again, give me the word salt. Don’t let me hear the rest.',
+      [10,'You sounded so tired I nearly broke my promise.']]
+  },
+  rin:{
+    face:11,ready:()=>f('access'),
+    question:'Which record carries both my signature and the editor’s approval?',
+    options:['original','order','voice'],answer:'original',
+    feedback:{order:'There’s a council seal on that order. My name isn’t on it.',voice:'That is my voice. Rin needs the paperwork behind the edit.'},
+    note:'Last week · WOOL. I wore two coats through the checkpoint. The second belonged to Juno.',
+    lines:['Here’s my signature. Did I show you this before?',
+      [11,'Last week. You wore two coats. One was small enough to split down the back when you reached for your pass.'],
+      'There’s a photograph in my office. I thought I was carrying it for her.',
+      [11,'You were checking the lining. You found a wool thread that matched a stitch in your cuff. You made me promise to say wool if you came back.'],
+      [11,'Vale, you’ve made this crossing three times already. I’d like you to come back once and remember my name.']]
+  }
+};
+const interviewed=id=>f('statement_'+id);
+const statements=()=>Object.keys(interviews).filter(interviewed).length;
+const recordingReady=()=>statements()===3&&!f('recording');
+function witnessHere(){
+  return Object.keys(interviews).find(id=>spotIndex[id][0]===state.room&&interviews[id].ready()&&!interviewed(id))
+}
+function witnessReply(id,proof){
+  const interview=interviews[id];
+  if(!interview||witnessHere()!==id||!knows(proof)||!interview.options.includes(proof))return;
+  if(proof!==interview.answer){
+    sound.play('fail');$('.response').textContent=interview.feedback[proof];return
+  }
+  set('statement_'+id);state.newProof=true;
+  const lines=interview.lines.slice();
+  if(recordingReady())lines.push('Three words from three visits. I remember a locked recording on my office terminal. I should try them in date order.');
+  announce.push('Interview filed  ·  '+statements()+' / 3');
+  talk(lines);refresh()
+}
+function recording(){
+  set('recording');
+  talk(['A recording of me at this very desk. I’m stitching the lining of a small blue coat.',
+    'Si, you’ve been asking the wrong question. Voss never had to force us to forget. Each time he let us have breakfast with her first.',
+    'For eight minutes she was cross with me for buying the wrong milk. Then he asked what I’d trade for tomorrow.',
+    'On the tape I push a needle through the cloth. I’m leaving this where a machine can’t follow it. In three people who could have said no.',
+    'The screen goes dark. A paper copy slides out. Only one person can keep it.'],
+    [['Leave it with Rin. Let someone else remember.','trustRin'],['Seal it inside Juno’s coat.','keepCoat']])
+}
+function coda(){
+  const notes=[];
+  if(state.end==='chorus'){
+    const voices={letterDone:'Len reads the address on the back of a drawing.',doctorDone:'Kade puts a glass slide against the studio light.',songDone:'Inez lets her mother laugh over the closing chord.',watchDone:'Ruth holds her father’s watch to the microphone.',birdsDone:'Brother Ash unfolds three birds and reads the names on their wings.'};
+    notes.push(Object.entries(voices).filter(([id])=>f(id)).map(([,s])=>s).join(' '))
+  }
+  if(f('trustRin'))notes.push(state.end==='pact'?'On the fifth morning Rin brings a recording to breakfast. Juno asks her to stay.':'Rin knocks at noon, paper in hand. I say her name before she has a chance to introduce herself.');
+  if(f('keepCoat'))notes.push(state.end==='dark'?'There is one recording left. It rustles in the lining of a blue coat.':'A week later I prick my thumb on a needle in the lining. This time I know who put it there.');
+  return notes.map(s=>msg(s,'note')).join('')
+}
 function act(id,using=''){
   if(id.startsWith('use:')){let k=id.slice(4);act(k,uses[k]);return}
   if(id.startsWith('look:')){act(id.slice(5));return}
@@ -198,8 +275,15 @@ function act(id,using=''){
       [['Take the case','hired'],...f('askedSigned')?[]:[['Ask about the certificate','signed']]]);break;
     case 'hired':set('hired');talk([[1,'Check the register on your computer. Read the small print. Then go to Len’s noodle stall. He kept something dry for me.'],
       'She hangs up. The escrow clears. Enough to pay my rent for the year, down to the last late fee.']);break;
+    case 'recordingDone':recording();break;
+    case 'trustRin':
+      set('trustRin');say(0,'The courier slot accepts Rin’s badge number. A minute later the receipt comes back, signed in green. She’s drawn a cup of coffee beside her name.');break;
+    case 'keepCoat':
+      set('keepCoat');say(0,'The coat is still on my rack. Three uneven stitches close the lining. I leave the end of the thread sticking out.');break;
     case 'pc':
-      if(!f('hired'))say(0,'Three overdue invoices. One appeal hearing before six. I’ll take my chances with the phone.');
+      if(recordingReady())puzzle('memory');
+      else if(f('recording'))say(0,f('trustRin')?'Rin’s receipt is the only thing in the tray.':'A scrap of blue wool is caught in the keys.');
+      else if(!f('hired'))say(0,'Three overdue invoices. One appeal hearing before six. I’ll take my chances with the phone.');
       else if(knows('death'))say(0,'Mira Sen. Deceased at 00:17. The last line has space for a pulse. Nobody put one in.');
       else{find('death','oath');unlock(1,18,16,17);
         talk(['Mira Sen. Civil death at 00:17. A line below it flashes in amber. Body not required.',
@@ -306,7 +390,7 @@ function act(id,using=''){
       else say(0,got('coil')&&got('battery')?'The relay is missing. Combine the two parts in your inventory.':'A ring of copper around a power cell. The missing relay has left a perfect outline in the dust.');break;
     case 'lever':if(!f('powered'))say(0,'Nothing. The track panel needs power first.');else if(f('points'))say(0,'A clear route all the way down to the sea.');else puzzle('points');break;
     case 'pointsDone':set('points');say(0,'Four greens. The radio crackles. I remember a voice I have spent seven years trying to forget.');break;
-    case 'radio':if(!f('points'))say(0,'Static. The track has to be clear for playback.');
+    case 'radio':if(f('link1'))say(0,'I play the squeak once more. Just a spring under a seat. The only part of her rescue Voss couldn’t explain.');else if(!f('points'))say(0,'Static. The track has to be clear for playback.');
       else{find('cab');talk([[6,'This is Juno Vale, sole operator, cab sealed. Twenty-one oh six. I’m taking the school siding. There’s still time.'],
         'A gull shrieks inside the cab. Then she laughs.',
         [6,'Silas, if you hear this, I finally fixed the squeak in Dad’s seat. It’s a whole bloody bird now.'],
@@ -323,7 +407,7 @@ function act(id,using=''){
       else say(0,'Dad gave us each a key to her toolbox. My copy is in my office drawers.');break;
     case 'coat':if(!f('watch')){set('watch');award('watch');say(0,'A stopped watch in the pocket. The engraving reads Captain Ruth. There’s a clockmaker called Second Hand under the tracks.')}
       else say(0,'The sleeve is stiff with salt.');break;
-    case 'payphone':if(!f('openedBox'))say(0,'The receiver is warm. It needs a call slip for playback.');
+    case 'payphone':if(f('passage'))say(0,'I keep the receiver to my ear for a few seconds after the recording ends. The line hums in the same key as the ferry.');else if(!f('openedBox'))say(0,'The receiver is warm. It needs a call slip for playback.');
       else{find('call');talk([[9,'This is Ruth at Salt Pier. Nine is shut. It’s only 21:04. We have children on the school side. Send the train. Please.'],
         'Behind her, a bell keeps sounding. A hand covers the mouthpiece.',
         [9,'No, sweetheart, the river doesn’t know our names. Go on back inside.'],
@@ -365,7 +449,7 @@ function act(id,using=''){
     case 'priest':
       if(['birdA','birdB','birdC'].every(got)){drop('birdA','birdB','birdC');set('birdsDone');say(14,'Three voices folded into paper. We can put their names back in the register.','You thought you were bringing me birds. You’ve given three families permission to grieve. I’ll be there at dawn.')}
       else say(14,f('birdsDone')?'Three more candles burn tonight.':'Juno made paper birds with the children. One went to your office. One to the memorial. One is still at school. Bring all three and I can restore the names.');break;
-    case 'tape':find('voice');talk([[14,'A confession belongs to the confessor. You paid us to keep this one for seven years. You brought it in three days before the flood.'],
+    case 'tape':if(knows('original')){say(0,'Now I can hear the splice. The little click between my breath and the first word.');break}find('voice');talk([[14,'A confession belongs to the confessor. You paid us to keep this one for seven years. You brought it in three days before the flood.'],
       'I hear my own voice. Younger. Someone is feeding me lines.',
       'Yes. That’s my sister saying close the gate. I’d know her anywhere.',
       [14,'You told me it was an insurance voice test. After the flood they played it at the inquiry.'],
@@ -417,7 +501,7 @@ function act(id,using=''){
       [['Take his private offer.','accept'],['Turn him down.','refuse']]);break;
     case 'accept':set('offer','bargain');say(7,'A private line, then. My laptop holds the signatures. Leave the red ring running and you can take her home.');break;
     case 'refuse':set('offer');say(7,'You said that the first time, too. The signet is on my laptop. You’ll need it at the tribunal.');break;
-    case 'lap':if(!f('offer'))say(0,'The screen is locked. Voss is waiting on the video link above the chair.');else{find('sig');unlock(13);say(0,'Orin Voss. O.V. The seal matches. His list includes the judge, the clerk and the person who sold him the memory of his first kiss.','A summons flashes on the screen. The High Tribunal has moved the hearing forward. I’m due now.')}break;
+    case 'lap':if(f('verdict'))say(0,'The executive seal on the laptop is grey. The court has suspended it.');else if(!f('offer'))say(0,'The screen is locked. Voss is waiting on the video link above the chair.');else{find('sig');unlock(13);say(0,'Orin Voss. O.V. The seal matches. His list includes the judge, the clerk and the person who sold him the memory of his first kiss.','A summons flashes on the screen. The High Tribunal has moved the hearing forward. I’m due now.')}break;
     case 'stand':if(f('verdict'))say(17,'The order has been served. The vault is under the archive.');else puzzle('trial');break;
     case 'trialDone':set('verdict');award('root');find('consent');
       talk([[17,'The original verdict against Juno Vale is vacated. All executive seals are suspended pending review.'],

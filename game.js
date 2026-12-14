@@ -134,7 +134,7 @@ function displayHUD(){
   leadKeys=new Set(settings.markers?steps().map(s=>s[0]):[]);
   const oldScroll=$('.bag')?.scrollLeft||0;
   hud.innerHTML=`<div class="top"><div class="location"><div class="micro">${clocks[chapter]} &nbsp; / &nbsp; ACT 0${chapter}</div><strong>${places[n]}</strong></div>
-    ${row(btn('book',icon('file')+'Casebook','tool'+(state.newProof?' badge':''))+btn('map',icon('map')+'Map','tool'+(state.newMap?' badge':''))+sym('pause','menu','Pause menu'))}</div>
+    ${optionalAction()}${row(btn('book',icon('file')+'Casebook','tool'+(state.newProof?' badge':''))+btn('map',icon('map')+'Map','tool'+(state.newMap?' badge':''))+sym('pause','menu','Pause menu'))}</div>
     <div id="focus"></div>
     <div class="bottom">${sym('bag','bag','Inspect inventory')}
     <div class="bag">${state.bag.map(k=>btn('item:'+k,itemPic(k),'slot'+(selected===k?' chosen':''),`aria-label="${items[k][0]}" data-tip="${items[k][0]}"`)).join('')}${'<div class="slot empty"></div>'.repeat(Math.max(0,7-state.bag.length))}</div>
@@ -205,7 +205,7 @@ function openPanel(key){
     panel(key,'How to play','Field manual',
       msg('Click or tap to walk and investigate. A pulsing gold diamond marks an active lead. Scan reveals every target in the room.')+
       msg('Select an item, then a target or another item. Open the bag to inspect things. Choose a selected item again to put it away.')+
-      msg('Travel on the map. In the casebook, follow leads, review conversations and link pairs of evidence. Time moves with the story. You can always return.')+
+      msg('Travel on the map. In the casebook, follow leads, review conversations and link pairs of evidence. Interviews let you present a record to a witness. Time moves with the story. You can always return.')+
       '<div class="line"></div>'+msg('M  Map  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
       msg('Tab through targets. Enter selects. Space advances dialogue. Number keys select replies. F toggles fullscreen.','note')+actions(btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
   case 'new':
@@ -291,11 +291,52 @@ function jobs(){
     (available.length?'<div class="line"></div>'+msg('People to talk to','kicker')+actions(available.join('')):'')+
     (!open.length&&!closed.length&&!available.length?msg('Talk to people as the city opens up. Any favors they ask will appear here.','note'):'')
 }
+function fieldNotes(){
+  const ready=Object.entries(interviews).filter(([,v])=>v.ready());
+  if(!ready.length)return msg('New lines of questioning appear here as you collect evidence. Speak to witnesses during the investigation to learn more.');
+  const top=tip('The fourth visit  ·  '+statements()+' / 3 statements  ·  Optional');
+  const records=ready.map(([id,v])=>{
+    const done=interviewed(id),here=spotIndex[id][0]===state.room;
+    return '<article class="card witness">'+pic(v.face)+'<div><div class="kicker">'+info(id)+'</div><h3>'+names[v.face]+'</h3>'+
+      msg(done?v.note:v.question,'note')+'</div>'+(done?'<span class="aqua">'+icon('tick')+'</span>':btn('probe:'+id,here?'Question':'Go & question'))+'</article>'
+  }).join('');
+  const missing=ready.length<3?msg('Follow the main case and speak to people in new districts to uncover other witnesses.','note'):'';
+  const extra=recordingReady()?actions(btn('probe:pc','Play the recording · Vale Investigations','action primary')):f('recording')?tip(f('trustRin')?'Filed · Rin keeps the only paper copy.':'Filed · I hid the only copy in Juno’s coat.'):'';
+  return top+records+missing+extra
+}
+function leadInterview(id){
+  const desk=id==='pc';
+  if(desk&&!recordingReady())return;
+  if(!desk&&(!interviews[id]?.ready()||interviewed(id)))return;
+  const n=spotIndex[id][0];
+  if(!state.opened.includes(n))return;
+  modal=back=selected='';ui.innerHTML='';
+  if(state.room!==n)travel(n);
+  refresh();
+  if(desk){command('spot:pc');return}
+  const x=areas[n].find(q=>q[0]===id)[2]*8.32;
+  markTarget(id);
+  approach(standBy(id,x),()=>{
+    dir=x>px?1:-1;hover='';attention=id;checkpoint();
+    const who=interviews[id];
+    panel('interview','Present a record','Optional interview  /  '+places[n],
+      '<div class="witness">'+pic(who.face)+'<div><div class="kicker">'+names[who.face]+'</div><h3>'+who.question+'</h3></div></div>'+
+      '<div class="response" role="status">Pick a record from your casebook. You can try another if the witness disagrees.</div>'+
+      who.options.map(k=>btn('present:'+id+':'+k,'<h3>'+evidence[k][0]+'</h3>'+msg(evidence[k][1],'note'),'card pick')).join(''),'interview')
+  },id)
+}
+function optionalAction(){
+  const id=witnessHere();
+  if(id)return btn('probe:'+id,icon('file')+'Question '+tag(id),'tool prompt');
+  if(state.room===0&&recordingReady())return btn('probe:pc',icon('play')+'Recording','tool prompt');
+  return ''
+}
 function book(){
-  let body=`<nav class="tabs">${Object.entries({leads:'Leads',evidence:'Evidence '+state.proof.length,deduce:'Deduce',jobs:'Side cases '+countSide()+'/5',log:'Dialogue'}).map(([k,t])=>btn('tab:'+k,t,'tab'+(bookTab===k?' on':''))).join('')}</nav>`;
+  let body=`<nav class="tabs">${Object.entries({leads:'Leads',evidence:'Evidence '+state.proof.length,deduce:'Deduce',interviews:'Interviews',jobs:'Side cases '+countSide()+'/5',log:'Dialogue'}).map(([k,t])=>btn('tab:'+k,t,'tab'+(bookTab===k?' on':''))).join('')}</nav>`;
   if(bookTab==='leads'){
     body+=steps().map(([k,t])=>`<div class="card row between"><div><div class="kicker">${info(k)}</div><h3>${t}</h3></div>${leadAction(k)}</div>`).join('')+
       actions(btn('hint',icon('hint')+' Show hint')+btn('map','Map'))+'<div class="line"></div>'+msg('Case 09 · '+caseNote(),'note')
+  }else if(bookTab==='interviews'){body+=fieldNotes()
   }else if(bookTab==='jobs'){
     body+=jobs();
   }else if(bookTab==='log'){
@@ -330,6 +371,7 @@ function match(){
   }
 }
 const puzzleData={
+  memory:['The fourth visit','Use the three words left with the witnesses. Start with the oldest visit.','312','recordingDone'],
   pin:['Locker 09','Enter the time on the certificate. Hours, then minutes.','0017','openLocker'],
   wave:['Neural alignment','Match the amber trace to the cyan reference using both controls.','42','scanDone'],
   melody:['The interval','Play the four keys in the order marked on the piano.','2413','musicDone'],
@@ -345,7 +387,12 @@ function drawPuzzle(){
   const m=minigame,k=m.id,v=m.value,[name,desc,answer]=puzzleData[k];
   let board='',extra='';
   const screen=s=>`<div class="display">${s}</div>`;
-  if(k==='pin'){
+  if(k==='memory'){
+    const words=['Glass','Wool','Salt'];
+    board='<div class="slots">'+[0,1,2].map(i=>'<b>'+(words[v[i]-1]||'—')+'</b>').join('')+'</div>'+
+      row(words.map((s,i)=>btn('play:'+(i+1),s,'action',v.includes(String(i+1))?'disabled':'')).join(''));
+    extra=btn('play:DEL','Undo')+btn('play:OK','Listen','action primary',v.length===3?'':'disabled')
+  }else if(k==='pin'){
     board=screen(v.padEnd(4,'_'))+'<div class="keys">'+[1,2,3,4,5,6,7,8,9,'DEL',0,'OK'].map(i=>btn('play:'+i,i,'action'+(i==='OK'?' primary':''))).join('')+'</div>';
   }else if(k==='wave'||k==='dials'){
     const labels=k==='wave'?['Frequency','Phase']:['Inland','Midpoint','Seaward'];
@@ -362,8 +409,8 @@ function drawPuzzle(){
     const [q,opts]=questions[v.length];
     board=`<div class="line"></div><div class="kicker">Question ${v.length+1} of 3</div><h3>${q}</h3><div class="choices">${opts.map((who,j)=>choice(names[who],'play:'+who,j)).join('')}</div>`
   }
-  const hints={pin:'The civil register lists 00:17.',wave:'Four cycles with a phase offset of two.',points:'From reset, pull the first and last levers, then the two in the middle.',melody:'Second, fourth, first, third.',dials:'Inland 3 · Midpoint 1 · Seaward 4.',trial:['Check the sealed cab log.','O.V. is the council seal.','The editor signed the negative.'][v.length]};
-  panel('puzzle',name,'Case 09 / '+places[state.room],msg(m.error||(k==='wave'&&v===answer?'Signals aligned. Read the signal to continue.':desc),m.error?'red':'')+board+actions(extra+btn('play:hint','Hint'))+(m.hint?'<div class="line"></div>'+tip(hints[k]):''),'small');
+  const hints={memory:'The oldest note mentions salt. Glass was six months ago. Wool was last week.',pin:'The civil register lists 00:17.',wave:'Four cycles with a phase offset of two.',points:'From reset, pull the first and last levers, then the two in the middle.',melody:'Second, fourth, first, third.',dials:'Inland 3 · Midpoint 1 · Seaward 4.',trial:['Check the sealed cab log.','O.V. is the council seal.','The editor signed the negative.'][v.length]};
+  panel('puzzle',name,'Case 09 / '+places[state.room],msg(m.error||(k==='wave'&&v===answer?'Signals aligned. Read the signal to continue.':desc),m.error?'red':'')+board+actions(extra+btn('play:hint','Hint')+(k==='memory'?btn('fieldnotes','Read statements'):''))+(m.hint?'<div class="line"></div>'+tip(hints[k]):''),'small');
   if(k==='wave'){
     const c=$('.wave').getContext('2d');c.fillStyle='#153341';
     for(let i=0;i<480;i+=20)c.fillRect(i,0,1,90);
@@ -383,10 +430,14 @@ function playPuzzle(input){
   const solved=()=>{delete state.drafts[k];modal='';ui.innerHTML='';minigame=null;sound.play('clue');act(next);refresh()};
   if(input==='hint')m.hint=!m.hint;
   else if(input==='OK'){
+    if(k==='memory'&&v.length<3)return;
     if(v===target){if(k==='melody')[1,3,0,2].forEach((n,j)=>setTimeout(()=>sound.play('note',[57,60,64,69][n]),j*200));solved();return}
-    fail();if(['pin','melody'].includes(k))v=''
-  }else if(input==='DEL')v=k==='points'?'1001':k==='pin'?v.slice(0,-1):'';
-  else if(k==='trial'){
+    fail();if(['pin','melody'].includes(k))v='';
+    if(k==='memory')m.error='Wrong order. Read the dates in the interview notes, then use Undo to change the order.'
+  }else if(input==='DEL')v=k==='points'?'1001':k==='pin'||k==='memory'?v.slice(0,-1):'';
+  else if(k==='memory'){
+    if(/^[123]$/.test(input)&&!v.includes(input))v+=input
+  }else if(k==='trial'){
     if(input!==target[v.length]){fail();drawPuzzle();return}
     v+=input;m.hint=false;if(v===target){solved();return}
   }else if(k==='pin'||k==='melody'){
@@ -441,7 +492,7 @@ function endScreen(){
   const [name,,...paras]=ends[state.end];
   const news=f('public')?'Finch prints my name beside Mira’s. We both face a hearing.':'Finch leaves two blank spaces in the morning edition. The city fills them with rumors.';
   ui.innerHTML=`<section class="end"><div><div class="kicker">Dawn / ${read('endings',[]).length} of 4 endings</div><h1>${name}</h1>
-   ${paras.map(p=>msg(p)).join('')}${msg(news,'note')}<div class="line"></div>
+   ${paras.map(p=>msg(p)).join('')}${msg(news,'note')}${coda()}<div class="line"></div>
    <div class="micro">${state.visited.length} / 24 sites &nbsp; · &nbsp; ${state.proof.length} clues &nbsp; · &nbsp; ${countSide()} / 5 side cases</div>
    ${actions(btn('revisit','Return to the Engine','action primary')+btn('title','Main menu'))}</div></section>`
 }
@@ -485,6 +536,10 @@ function command(a){
       const saved=saveAs('slot'+v,state);openPanel('slots');
       $('.panel .kicker').textContent=saved?'Saved in slot 0'+v:'Saved for this tab only.';return}
     case 'item':chooseItem(v);return;
+    case 'probe':leadInterview(v);return;
+    case 'present':witnessReply(v,a.split(':')[2]);return;
+    case 'fieldnotes':
+      minigame=null;bookTab='interviews';openPanel('book');return;
     case 'locate':
       modal=back='';ui.innerHTML='';showScan=true;selected='';refresh();
       hover=v;markTarget(v);$('[data-a="spot:'+v+'"]')?.focus?.({preventScroll:true});return;
@@ -546,10 +601,11 @@ window.addEventListener('keydown',e=>{
     const id=minigame.id;
     let input='';
     if(id==='pin'&&/^[0-9]$/.test(k))input=k;
+    if(id==='memory'&&/^[1-3]$/.test(k))input=k;
     if(id==='melody'&&/^[1-4]$/.test(k))input=k;
     if(id==='points'&&/^[1-4]$/.test(k))input=String(+k-1);
     if(id==='trial'&&/^[1-3]$/.test(k))input=String(questions[minigame.value.length][1][+k-1]);
-    if(k==='backspace'&&['pin','melody','points'].includes(id))input='DEL';
+    if(k==='backspace'&&['pin','melody','points','memory'].includes(id))input='DEL';
     if(k==='enter'&&id!=='trial'&&!e.target.closest('button'))input='OK';
     if(input){e.preventDefault();command('play:'+input)}
     return
