@@ -508,7 +508,7 @@ stage.addEventListener('click',e=>{
   if(b&&!b.disabled){command(b.dataset.a);return}
   if(e.target.closest('[data-next]'))command('advance');
   else if(e.target.id==='touch'&&!titleMode&&!modal){
-    const r=stage.getBoundingClientRect();selected='';focusText();approach((e.clientX-r.left)/r.width*832);displayHUD();paintArt()
+    const r=stage.getBoundingClientRect();selected='';focusText();approach((e.clientX-r.left)/r.width*832,checkpoint);displayHUD();paintArt()
   }
 });
 stage.addEventListener('pointerover',e=>{
