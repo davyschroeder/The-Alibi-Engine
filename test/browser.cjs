@@ -17,7 +17,7 @@ async function test(browser,phone){
   page.on('pageerror',err=>errors.push(err.message));
   const target=a=>page.locator('button[data-a="'+a+'"]:visible:not([inert] *)');
   async function press(a){
-    const t=target(a);
+    const t=a==="close"?target(a).first():target(a);
     if(phone)await t.tap();else await t.click();
   }
   async function shot(name){
