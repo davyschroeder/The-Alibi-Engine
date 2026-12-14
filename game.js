@@ -1,0 +1,461 @@
+'use strict';
+const ui=$('#overlay'),hud=$('#hud'),spots=$('#spots');
+const prefix='alibi-engine.1.';
+const session={};
+function read(key,fallback=null){
+  try{return JSON.parse(localStorage.getItem(prefix+key))??session[key]??fallback}
+  catch{return session[key]??fallback}
+}
+function saveAs(key,value){
+  session[key]=JSON.parse(JSON.stringify(value));
+  try{localStorage.setItem(prefix+key,JSON.stringify(value));return true}
+  catch{return false}
+}
+const settings={music:48,fx:55,instant:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,large:false,markers:true,...read('settings',{})};
+function fresh(){return {flags:{},seen:{},proof:[],bag:[],room:0,opened:[0],visited:[0],chat:null,newMap:false,newProof:false,history:[],end:''}}
+let state=fresh(),titleMode=true,showScan=false,selected='',modal='',menuIndex=0,announce=[],timer,bookTab='leads',deduction=-1,pair=[],minigame=null,back='',canStore=true;
+const icons={
+  map:'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3z M9 2v17 M15 5v17',
+  file:'M3 4h7l3 3h8v13H3z M7 11h9 M7 15h6',
+  bag:'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M10 12v2h4v-2',
+  scan:'M3 8V3h5 M16 3h5v5 M3 16v5h5 M21 16v5h-5 M2 12h20 M12 7l4 5-4 5-4-5z',
+  gear:'M9 5l1-3h4l1 3 3 1 3 0 1 4-2 2 2 3-2 4-4-1-2 4h-4l-2-4-4 1-2-4 2-3-2-3 2-4 3 1z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+  menu:'M3 5h18 M3 12h18 M3 19h18',x:'M5 5l14 14 M19 5L5 19',arrow:'M4 12h15 M13 5l7 7-7 7',
+  full:'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',
+  sound:'M3 9h4l6-5v16l-6-5H3z M16 8q4 4 0 8 M19 5q6 7 0 14',
+  muted:'M3 9h4l6-5v16l-6-5H3z M16 10l5 5 M21 10l-5 5',
+  hint:'M9 18v-2c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7v2z M10 22h4',
+  lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 14v3',
+  tick:'M4 13l5 5L20 6',play:'M6 4l13 8-13 8z'
+};
+const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[k]}"/></svg>`;
+const btn=(a,t,cl='action',extra='')=>`<button class="${cl}" data-a="${a}" ${extra}>${t}</button>`;
+const sym=(a,i,n,cl='square')=>btn(a,icon(i),cl,`aria-label="${n}" title="${n}"`);
+const row=content=>`<div class="row">${content}</div>`;
+const actions=content=>`<div class="actions">${content}</div>`;
+const pic=i=>`<canvas class="portrait" data-face="${i}" width="145" height="145"></canvas>`;
+const itemPic=id=>`<canvas data-item="${id}" width="20" height="20"></canvas>`;
+const choice=(s,k,i)=>btn(k,`<b>0${i+1}</b> ${s}`,'choice');
+const msg=(s,c='')=>`<p class="${c}">${s}</p>`;
+const tip=s=>`<div class="tip">${s}</div>`;
+function paintArt(){
+  for(const canvas of stage.querySelectorAll('[data-face]')){
+    const i=+canvas.dataset.face,b=bitmap(i>8?'cast':'portraits');
+    const draw=()=>{let w=b.naturalWidth/3;canvas.getContext('2d').drawImage(b,(i%3)*w+2,Math.floor(i%9/3)*w+2,w-4,w-4,0,0,145,145)};
+    if(b.naturalWidth)draw();else b.addEventListener('load',draw,{once:true})
+  }
+  for(const canvas of stage.querySelectorAll('[data-item]')){
+    const [,color,,shape]=items[canvas.dataset.item],c=canvas.getContext('2d');
+    const a=({ice:'#6effe2',pink:'#ff667e',gold:'#ffc664',blue:'#4eb5ff'})[color],h='#ffefd7',b='#493752',d='#121326';
+    function r(x,y,w,t,k=a){c.fillStyle=k;c.fillRect(x,y,w,t)}
+    function circle(x,y,n,k){
+      for(let j=-n;j<=n;j++){const v=Math.round(Math.sqrt(n*n-j*j));r(x-v,y+j,2*v+1,1,k)}
+    }
+    switch(shape){
+      case 'chip':for(let j=4;j<=15;j+=3){r(j,2,1,16,h);r(2,j,16,1,h)}r(4,4,12,12);r(5,5,10,10,b);r(7,7,6,6);r(8,8,2,2,h);break;
+      case 'letter':case 'ticket':
+        r(2,5,16,11);r(2,5,16,1,h);
+        if(shape==='letter'){for(let i=0;i<7;i++){r(i+3,6+Math.floor(i*.7),2,1,b);r(15-i,6+Math.floor(i*.7),2,1,b)}r(8,9,4,3,'#ec563d')}
+        else{r(4,8,6,2,b);r(4,12,4,1,b);for(let i=0;i<5;i++)r(13,i*2+5,1,1,b)}break;
+      case 'jar':case 'cell':r(7,2,6,2,h);r(6,4,8,12,b);r(5,6,10,10);r(6,7,8,7,d);r(7,shape==='jar'?11:8,6,5);r(6,6,2,6,h);r(7,16,6,1,h);break;
+      case 'watch':case 'coil':r(8,1,4,18,b);circle(10,10,7,a);circle(10,10,5,b);if(shape==='watch'){r(10,6,1,5,h);r(11,10,3,1,h)}
+        else{circle(10,10,3,a);circle(10,10,1,d);r(15,13,3,3)}break;
+      case 'tape':r(2,5,16,11);r(3,6,14,7,b);for(const x of [6,13]){circle(x,9,2,h);r(x,9,1,1,d)}r(6,14,8,2,d);break;
+      case 'key':circle(6,6,4,a);circle(6,6,2,d);for(let i=0;i<10;i++)r(7+i,7+i,3,2);r(11,15,3,2,h);break;
+      case 'bird':for(let i=0;i<9;i++){r(2+i,4+i,1,3+i%3);r(17-i,4+i,1,3,h)}r(5,12,8,3);r(7,15,4,1);r(4,9,2,4,h);r(2,9,3,1,h);break
+    }
+  }
+}
+function message(s){
+  const t=$('#toast');clearTimeout(timer);t.textContent=s;
+  if(s)timer=setTimeout(()=>t.textContent='',3600)
+}
+function checkpoint(){
+  if(!titleMode)canStore=saveAs('auto',state)
+}
+function refresh(){
+  checkpoint();
+  if(!titleMode){
+    if(state.end){endScreen();return}
+    displayHUD();if(state.chat)dialogue();
+  }
+  if(announce.length){sound.play('clue');message('+ '+announce.join('   /   '));announce=[]}
+  paintArt()
+}
+function applySettings(){
+  stage.classList.toggle('still',settings.reduced);stage.classList.toggle('large',settings.large);sound.mix()
+}
+function fade(){const v=$('#veil');v.classList.remove('go');void v.offsetWidth;v.classList.add('go')}
+function title(){
+  stopWalk();titleMode=true;modal='';selected='';showScan=false;menuIndex=0;message('');
+  sound.scene(-1);spots.innerHTML=hud.innerHTML='';const commands=[];
+  if(read('auto'))commands.push(['resume','Continue']);
+  commands.push(['new','New Game']);
+  if([1,2,3].some(i=>read('slot'+i)))commands.push(['load','Load Game']);
+  commands.push(['settings','Settings'],['credits','Credits']);
+  ui.innerHTML=`<section class="absolute menu" aria-label="The Alibi Engine">
+    <canvas class="logo" width="212" height="107" role="img" aria-label="The Alibi Engine"></canvas>
+    <div class="options" style="${commands.length>4?'top:52.5%':''}">${commands.map(([a,t])=>btn(a,'<canvas></canvas>','',`aria-label="${t}"`)).join('')}</div>
+    <div class="date"><i></i> Vesper City &nbsp; / &nbsp; 2187</div>
+    <div class="controls">${sym('mute',sound.muted?'muted':'sound','Toggle sound')}${sym('full','full','Fullscreen')}</div>
+    </section>`;
+  drawLogo();menuWords(0);
+  document.querySelectorAll('.options button').forEach((el,k)=>{
+    el.onmouseenter=el.onfocus=()=>{menuIndex=k;menuWords(k)}
+  })
+}
+function begin(data){
+  state=data||fresh();titleMode=false;modal='';ui.innerHTML='';showScan=false;selected='';message('');pair=[];deduction=-1;
+  resetActor();fade();sound.scene(state.room);if(!data)act('intro');refresh();
+}
+function travel(n){
+  if(!state.opened.includes(n))return;
+  state.room=n;if(!state.visited.includes(n))state.visited.push(n);
+  modal='';ui.innerHTML='';selected='';showScan=false;resetActor();sound.scene(n);sound.play('move');fade();message('')
+}
+function displayHUD(){
+  const n=state.room,chapter=actNo(),hasHud=!state.chat&&!state.end;
+  if(!hasHud){hud.innerHTML=spots.innerHTML='';return}
+  leadKeys=new Set(settings.markers?steps().map(s=>s[0]):[]);
+  const oldScroll=$('.bag')?.scrollLeft||0;
+  hud.innerHTML=`<div class="top"><div class="location"><div class="micro">${clocks[chapter]} &nbsp; / &nbsp; ACT 0${chapter}</div><strong>${places[n]}</strong></div>
+    ${row(btn('book',icon('file')+'Casebook','tool'+(state.newProof?' badge':''))+btn('map',icon('map')+'Map','tool'+(state.newMap?' badge':''))+sym('pause','menu','Pause menu'))}</div>
+    <div id="focus"></div>
+    <div class="bottom">${sym('bag','bag','Inspect inventory')}
+    <div class="bag">${state.bag.map(k=>btn('item:'+k,itemPic(k),'slot'+(selected===k?' chosen':''),`aria-label="${items[k][0]}" data-tip="${items[k][0]}"`)).join('')}${'<div class="slot empty"></div>'.repeat(Math.max(0,7-state.bag.length))}</div>
+    ${btn('scan',icon('scan')+'Scan','tool'+(showScan?' active':''),'aria-pressed="'+showScan+'"')}${sym('hint','hint','Show a hint')}</div>`;
+  $('.bag').scrollLeft=oldScroll;
+  spots.className=showScan?'reveal':'';
+  spots.innerHTML=areas[n].map(([id,label,x,y,w,h])=>{
+    const lead=isLead(id),sx=Math.min(100-w,Math.max(0,x-w/2)),sy=Math.min(90-h,Math.max(0,y-h/2));
+    return btn('spot:'+id,`<span class="dot"></span><span class="tag" style="transform:translateX(${Math.max(-2,Math.min(2,x<10?2:x>90?-2:0))}cqw)">${label}</span>`,'spot '+(lead?'lead':state.seen[id]?'done':'look'),`style="left:${sx}%;top:${sy}%;width:${w}%;height:${h}%" aria-label="${label}" data-tip="${label}"`)
+  }).join('');
+  hud.inert=spots.inert=!!modal;
+  focusText()
+}
+function focusText(name=''){
+  const box=$('#focus');if(!box)return;
+  box.textContent=selected?'Use '+items[selected][0]+(name?' on '+name:'  ·  Choose a target'):name
+}
+function dialogue(){
+  modal='dialog';const q=state.chat,[i,line]=q.lines[q.index],last=q.index===q.lines.length-1,opts=last?q.choices:[];
+  ui.innerHTML=`<div class="chat" ${opts.length?'':'data-next="1"'}><div class="box">${pic(i)}
+    <div class="speech" aria-live="polite"><div class="kicker">${names[i]}</div>${line}
+    ${opts.length?'<div class="choices">'+opts.map(([s,k],j)=>choice(s,'answer:'+k,j)).join('')+'</div>':row('<span class="micro">'+(q.index+1)+' / '+q.lines.length+'</span>'+btn('advance',(last?'Close':'Next')+icon('arrow'),'advance'))}</div></div></div>`
+}
+function advance(pick){
+  const q=state.chat;if(!q)return;
+  if(q.index===q.lines.length-1&&q.choices.length&&!pick)return;
+  const [i,s]=q.lines[q.index];state.history.push([i,s]);if(state.history.length>250)state.history.shift();
+  if(++q.index===q.lines.length){
+    if(pick)state.history.push([0,q.choices.find(e=>e[1]===pick)[0]]);
+    state.chat=null;modal='';ui.innerHTML='';if(pick||q.after)act(pick||q.after)
+  }
+  refresh()
+}
+function panel(key,titleText,sub,content,size='',backTo=''){
+  stopWalk();hover='';modal=key;back=backTo;
+  hud.inert=spots.inert=true;
+  ui.innerHTML=`<div class="shade"><section class="panel ${size}" role="dialog" aria-modal="true" aria-label="${titleText}">
+    <div class="head"><div><div class="kicker">${sub}</div><h2>${titleText}</h2></div>${sym('close','x','Close')}</div>
+    <div class="body">${content}</div></section></div>`;
+  paintArt()
+}
+function dismiss(){
+  if(modal==='dialog'){advance();return}
+  if(modal==='epilogue'){title();return}
+  const dest=back;back='';modal='';ui.innerHTML='';minigame=null;
+  if(dest){openPanel(dest);return}
+  if(titleMode)title();else refresh()
+}
+function info(k){
+  const n=spotIndex[k];return n?places[n[0]]:'Casebook'
+}
+function openPanel(key){
+  const parent=titleMode?'':'pause';
+  switch(key){
+  case 'pause':
+    panel(key,'Investigation paused','ACT 0'+actNo()+' / '+chapters[actNo()],
+      tip(steps()[0][1])+`<div class="split">${[['close','Resume'],['slots','Save & load'],['settings','Settings'],['help','How to play'],['full','Fullscreen'],['title','Main menu']].map(([k,t],i)=>btn(k,t,'action'+(i?'':' primary'))).join('')}</div><div class="line"></div>${msg(canStore?'Progress saved automatically on this device.':'Storage unavailable. Saves last only in this tab.','note')}`,'small');break;
+  case 'settings':
+    panel(key,'Settings','The Alibi Engine',
+      [['music','Music'],['fx','Rain & sound effects'],['markers','Highlight active leads'],['instant','Instant interaction'],['reduced','Reduce motion'],['large','Larger dialogue']].map(([k,t],i)=>`<label class="setting">${t}<input aria-label="${t}" data-setting="${k}" ${i<2?'type="range" min="0" max="100" value="'+settings[k]+'"':'type="checkbox" '+(settings[k]?'checked':'')}></label>`).join('')+actions(btn('full','Fullscreen')+btn('help','How to play')+btn('close','Done','action primary')),'small',parent);break;
+  case 'credits':
+    panel(key,'The Alibi Engine','Credits',
+    msg('An original detective adventure for Davy.')+msg('Story, code, interface and procedural score by ChatGPT. Environments, sprite art and portraits created with OpenAI image generation. The detective uses a six-frame sprite sheet. Lettering and lighting are drawn in code.')+
+    '<div class="line"></div>'+msg('Endings discovered · '+read('endings',[]).length+' / 4','aqua')+
+    actions(btn('help','How to play')+btn('close','Back','action primary')),'small');break;
+  case 'help':
+    panel(key,'How to play','Field manual',
+      msg('Click or tap to walk and investigate. A pulsing gold diamond marks an active lead. Scan reveals every target in the room.')+
+      msg('Select an item, then a target or another item. Open the bag to inspect things. Choose a selected item again to put it away.')+
+      msg('Travel on the map. In the casebook, follow leads, review conversations and link pairs of evidence. Time moves with the story. You can always return.')+
+      '<div class="line"></div>'+msg('M  Map  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
+      msg('Tab through targets. Enter selects. Space advances dialogue. Number keys select replies. F toggles fullscreen.','note')+actions(btn('close','Understood','action primary')),'',modal==='settings'?'settings':parent);break;
+  case 'new':
+    panel(key,'Start a new case?','New game',msg('Your autosave will be replaced. Manual saves and discovered endings stay on this device.')+actions(btn('start','Start over','action primary')+btn('close','Cancel')),'small');break;
+  case 'load':case 'slots':{
+    const rows=[1,2,3].map(i=>{
+      const s=read('slot'+i);
+      return `<div class="card row between"><div><div class="micro">Slot 0${i}</div>${s?places[s.room]+' · '+s.proof.length+' clues':'Empty'}</div>${row((titleMode?'':btn('save:'+i,'Save'))+(s?btn('load:'+i,'Load','action primary'):''))}</div>`
+    }).join('<div style="height:.5cqw"></div>');
+    panel(key,titleMode?'Load game':'Save & load','Local records',rows,'small',parent);break}
+  case 'map':{
+    state.newMap=false;checkpoint();
+    const targets=steps().map(s=>spotIndex[s[0]]?.[0]),order=[0,1,18,16,17,2,3,20,22,4,5,12,8,9,10,21,11,19,6,23,15,14,13,7];
+    const tiles=order.map(i=>{
+      const open=state.opened.includes(i),here=state.room===i;
+      const flag=here?'HERE':targets.includes(i)&&settings.markers?'LEAD':!state.visited.includes(i)?'NEW':'';
+      return btn('go:'+i,(open?`<img class="thumb" src="${src(i)}" alt="">${flag?'<span class="flag">'+flag+'</span>':''}`:icon('lock'))+`<div class="label">${open?places[i]:'Sector '+String(order.indexOf(i)+1).padStart(2,'0')}</div>`,'place'+(here?' here':''),open?'':'disabled')
+    }).join('');
+    panel(key,'Vesper City','Transit map  /  '+state.opened.length+' of 24 locations',`<div class="mapgrid">${tiles}</div>`+actions(btn('book','Casebook')+msg(steps()[0][1],'note')),'wide');break}
+  case 'bag':
+    panel(key,'Inventory','Select to use or combine',selected?tip('Using '+items[selected][0]+' · Select a second item to combine.')+inventory():inventory());break;
+  case 'hint':
+    panel(key,'Next lead','Field notes',steps().map(([k,t,h])=>`<div class="card"><div class="kicker">${info(k)}</div><h3>${t}</h3>${msg(h)}</div>`).join('')+actions(btn('book','Casebook')+btn('map','Map')),'small');break;
+  case 'book':state.newProof=false;checkpoint();book();break;
+  case 'ending':endingOptions();break
+  }
+}
+function inventory(){
+  return state.bag.length?`<div class="split">${state.bag.map(k=>btn('item:'+k,itemPic(k)+'<h3>'+items[k][0]+'</h3>'+msg(items[k][2],'note'),'card pick'+(k===selected?' on':''))).join('')}</div>`:msg('Your pockets are empty. Evidence is stored separately in your casebook.')
+}
+function chooseItem(k){
+  modal='';ui.innerHTML='';back='';
+  if(selected===k)selected='';
+  else if(selected){combine(selected,k);selected=''}
+  else selected=k;
+  refresh()
+}
+function book(){
+  let body=`<nav class="tabs">${Object.entries({leads:'Leads',evidence:'Evidence '+state.proof.length,deduce:'Deduce',jobs:'Side cases '+countSide()+'/5',log:'Dialogue'}).map(([k,t])=>btn('tab:'+k,t,'tab'+(bookTab===k?' on':''))).join('')}</nav>`;
+  if(bookTab==='leads'){
+    body+=steps().map(([k,t])=>`<div class="card row between"><div><div class="kicker">${info(k)}</div><h3>${t}</h3></div>${btn(spotIndex[k]?'go:'+spotIndex[k][0]:'tab:deduce',spotIndex[k]?'Travel':'Link clues')}</div>`).join('')+
+      actions(btn('hint',icon('hint')+' Show hint')+btn('map','Map'))+'<div class="line"></div>'+msg('Case 09 · A dead engineer hired me to investigate her death. The hearing for my sister starts at dawn.','note')
+  }else if(bookTab==='jobs'){
+    body+=`<div class="split">${side.map(([flag,k,t,task,done])=>{
+      const known=state.seen[k]||f(flag);
+      return `<div class="card"><div class="kicker">${f(flag)?'✓ Closed':known?tag(k):state.opened.includes(spotIndex[k][0])?info(k):'Undiscovered'}</div><h3>${known?t:'Unanswered call'}</h3>${msg(known?(f(flag)?done:task):'Talk to people as new districts open.','note')}</div>`
+    }).join('')}</div>`;
+  }else if(bookTab==='log'){
+    body+=state.history.length?state.history.slice().reverse().map(([i,s])=>`<div class="card"><span class="kicker">${names[i]}</span> ${s}</div>`).join(''):msg('No conversations yet.')
+  }else if(bookTab==='evidence'){
+    body+=state.proof.length?`<div class="split">${state.proof.slice().reverse().map(k=>card(k)).join('')}</div>`:msg('Investigate the room to collect evidence.')
+  }else{
+    if(deduction===-1){
+      body+=links.map(([q,a,b,t,s],i)=>{
+        const done=f('link'+i);
+        return `<div class="card row between"><div style="max-width:83%"><div class="kicker">${done?'✓ '+t:'Question 0'+(i+1)}</div><h3>${knows(a)||knows(b)||done?q:'Awaiting evidence'}</h3>${done?msg(s):''}</div>${done?'':btn('link:'+i,'Compare','action primary',knows(a)&&knows(b)?'':'disabled')}</div>`
+      }).join('');
+      body+=msg('Compare becomes available when both records have been collected.','note')
+    }else{
+      body+=tip(links[deduction][0]+' · Select two records ('+pair.length+'/2).')+row(btn('tab:deduce','Back to questions')+btn('match','Link evidence','action primary',pair.length===2?'':'disabled'))+
+        '<div class="line"></div><div class="split">'+state.proof.map(k=>card(k,true)).join('')+'</div>'
+    }
+  }
+  panel('book','Casebook','Act 0'+actNo()+' / '+chapters[actNo()],body,'wide')
+}
+function card(k,select=false){
+  const v=`<h3>${evidence[k][0]}</h3>${msg(evidence[k][1])}`;
+  return select?btn('pair:'+k,v,'card pick'+(pair.includes(k)?' on':''),'aria-pressed="'+pair.includes(k)+'"'):`<div class="card">${v}</div>`
+}
+function match(){
+  const [,a,b,t,s]=links[deduction];
+  if(pair.includes(a)&&pair.includes(b)){
+    set('link'+deduction);if(deduction===2)unlock(6);pair=[];deduction=-1;modal='';ui.innerHTML='';say(0,s);announce.push(t);refresh()
+  }else{pair=[];book();message('That pair leaves the contradiction unresolved.');sound.play('fail')}
+}
+const puzzleData={
+  pin:['Locker 09','Enter the time on the certificate. Hours, then minutes.','0017','openLocker'],
+  wave:['Neural alignment','Match the amber trace to the cyan reference using both controls.','42','scanDone'],
+  melody:['The interval','Play the four keys in the order marked on the piano.','2413','musicDone'],
+  points:['Signal interlock','Each lever flips its own signal and the ones next to it. Clear all four.','1111','pointsDone'],
+  dials:['Emergency bypass','Reproduce the inland, midpoint and seaward settings from the school.','314','dialsDone'],
+  trial:['Sworn testimony','Choose the name supported by the evidence.','671','trialDone']
+};
+const questions=[['Who drove the last train?',[7,6,0]],['Who closed the floodgate?',[6,1,7]],['Who certified the edited evidence?',[1,3,5]]];
+function puzzle(k){
+  minigame={id:k,value:({wave:'13',points:'1001',dials:'000'})[k]||'',hint:false};drawPuzzle()
+}
+function drawPuzzle(){
+  const m=minigame,k=m.id,v=m.value,[name,desc,answer]=puzzleData[k];
+  let board='',extra='';
+  const screen=s=>`<div class="display">${s}</div>`;
+  if(k==='pin'){
+    board=screen(v.padEnd(4,'_'))+'<div class="keys">'+[1,2,3,4,5,6,7,8,9,'DEL',0,'OK'].map(i=>btn('play:'+i,i,'action'+(i==='OK'?' primary':''))).join('')+'</div>';
+  }else if(k==='wave'||k==='dials'){
+    const labels=k==='wave'?['Frequency','Phase']:['Inland','Midpoint','Seaward'];
+    if(k==='wave')board='<canvas class="wave" width="480" height="90"></canvas>';
+    board+=`<div class="row" style="margin-top:1cqw">${labels.map((s,i)=>`<div class="card" style="flex:1;text-align:center"><div class="kicker">${s}</div>${screen(v[i])}${row(btn('play:down'+i,'−','action','style="flex:1" aria-label="Decrease '+s+'"')+btn('play:up'+i,'+','action','style="flex:1" aria-label="Increase '+s+'"'))}</div>`).join('')}</div>`;
+    extra=btn('play:OK',k==='wave'?'Read signal':'Recover log','action primary')
+  }else if(k==='melody'){
+    board=screen(v.padEnd(4,'·'))+row(['#ff7363','#f7be61','#68e6d4','#ab93f8'].map((col,i)=>btn('play:'+(i+1),'0'+(i+1),'action tone','style="--bg:'+col+'"')).join(''));
+    extra=btn('play:DEL','Reset')+btn('play:OK','Play back','action primary')
+  }else if(k==='points'){
+    board=`<div class="row" style="margin-top:1cqw">${[...v].map((s,i)=>btn('play:'+i,(s==='1'?icon('tick'):icon('x'))+' 0'+(i+1),'action tone','style="--bg:'+(s==='1'?'#69ecc0':'#ff7164')+'"')).join('')}</div>`;
+    extra=btn('play:DEL','Reset')+btn('play:OK','Connect','action primary')
+  }else{
+    const [q,opts]=questions[v.length];
+    board=`<div class="line"></div><div class="kicker">Question ${v.length+1} of 3</div><h3>${q}</h3><div class="choices">${opts.map((who,j)=>choice(names[who],'play:'+who,j)).join('')}</div>`
+  }
+  const hints={pin:'The civil register lists 00:17.',wave:'Four cycles with a phase offset of two.',points:'From reset, pull the first and last levers, then the two in the middle.',melody:'Second, fourth, first, third.',dials:'Inland 3 · Midpoint 1 · Seaward 4.',trial:['Check the sealed cab log.','O.V. is the council seal.','The editor signed the negative.'][v.length]};
+  panel('puzzle',name,'Case 09 / '+places[state.room],msg(desc)+board+actions(extra+btn('play:hint','Hint'))+(m.hint?'<div class="line"></div>'+tip(hints[k]):''),'small');
+  if(k==='wave'){
+    const c=$('.wave').getContext('2d');c.fillStyle='#153341';
+    for(let i=0;i<480;i+=20)c.fillRect(i,0,1,90);
+    for(let i=4;i<90;i+=20)c.fillRect(0,i,480,1);
+    for(const [a,fg] of [[answer,'#5bffed'],[v,'#ff9348']]){
+      c.fillStyle=fg;for(let i=0;i<480;i++)c.fillRect(i,Math.round(45+30*Math.sin(i/480*2*Math.PI*Number(a[0])+Number(a[1])*.64)),2,3)
+    }
+  }
+}
+function playPuzzle(input){
+  const m=minigame,k=m.id,[,,target,next]=puzzleData[k];let v=m.value;
+  const fail=()=>{sound.play('fail');message(k==='trial'?'That conflicts with the record. Try again.':'No match. Check the pattern and try again.')};
+  const solved=()=>{modal='';ui.innerHTML='';minigame=null;sound.play('clue');act(next);refresh()};
+  if(input==='hint')m.hint=!m.hint;
+  else if(input==='OK'){
+    if(v===target){if(k==='melody')[1,3,0,2].forEach((n,j)=>setTimeout(()=>sound.play('note',[57,60,64,69][n]),j*200));solved();return}
+    fail();if(['pin','melody'].includes(k))v=''
+  }else if(input==='DEL')v=k==='points'?'1001':k==='pin'?v.slice(0,-1):'';
+  else if(k==='trial'){
+    if(input!==target[v.length]){fail();return}
+    v+=input;m.hint=false;if(v===target){solved();return}
+  }else if(k==='pin'||k==='melody'){
+    if(k==='melody')sound.play('note',[57,60,64,69][+input-1]);
+    v=v.length<4?v+input:input
+  }else if(k==='points')v=[...v].map((s,i)=>Math.abs(+input-i)<2?(s==='1'?'0':'1'):s).join('');
+  else{
+    const j=Number(input.at(-1)),a=v.split('');
+    a[j]=(Number(a[j])+(input.startsWith('up')?1:5))%6;v=a.join('')
+  }
+  m.value=v;drawPuzzle()
+}
+const ends={
+  air:['Open frequency','Broadcast the complete archive. No one can suppress the truth. No one can keep a secret.',
+    'At six, the city hears a gull. Then a child asking to be picked up. Then four million private things that were never meant to share a room.',
+    'The council resigns by breakfast. Juno’s name goes back on the wall. A woman outside my office asks how to put a memory back inside a marriage. I have no answer.',
+    'I take down the sign that says confidential. I leave the light on.'],
+  dark:['A clean cut','Shut the Engine down permanently. The copies, including Juno’s, will disappear.',
+    'For eight seconds the ring is white. The room becomes just a room. In the silence I finally hear the river moving under the floor.',
+    'The court keeps its paper verdict. Nobody can sell another childhood. Across town, old people wake up with rooms inside them that have no doors.',
+    'I buy milk. On the way home I realize I have bought it twice. I make pancakes for the neighbors.'],
+  pact:['Breakfast for two','Keep the leases running. Take the private reconstruction Voss promised.',
+    'At six I open the office door to find Juno asleep with her boots on my desk. She knows which mug is hers. She asks if we have enough milk.',
+    'The ledger adds a line each time she smiles. Somewhere a stranger forgets what it felt like to come home. On the fourth morning I stop checking.',
+    'The phone rings. A woman wants me to investigate her death. Juno leans over and unplugs it.'],
+  chorus:['The right to refuse','Let witnesses speak live. Return each memory only if its owner consents.',
+    'Kit cuts the shipping forecast. One by one the witnesses give their own names. Three independent voices are enough. The court has to ask the city a question it has never asked before.',
+    'Would you like to remember? Some say yes. Some ask for a week. Mira says no to keeping her own edit, then gives evidence from paper. The first public hearing lasts nineteen days.',
+    'I let Juno’s last ordinary message finish. There’s the scrape of a chair, a laugh, then a soft click. I leave the rest of the morning blank.']
+};
+function endingOptions(){
+  const choose=(k,enabled=true,why='')=>btn('confirm:'+k,`<div><h3>${ends[k][0]}</h3>${msg(enabled?ends[k][1]:why,'note')}</div>`,'card pick',enabled?'':'disabled');
+  panel('ending','One intervention','Custodian / Silas Vale',
+    '<div class="split">'+choose('air',knows('city'),'Requires Kit’s radio channel.')+choose('dark')+
+    choose('pact',f('bargain'),'Requires accepting the private offer from Voss.')+
+    choose('chorus',knows('city')&&countSide()>=3,'Requires Kit and three completed side cases. You have '+countSide()+' of 5.')+'</div>'+
+    actions(btn('close','Keep investigating'))+msg('You can return to this decision after the ending.','note'))
+}
+function endingPrompt(k){
+  panel('confirm',ends[k][0],'Final decision',msg(ends[k][1])+actions(btn('end:'+k,'Commit decision','action primary')+btn('ending','Go back')),'small','ending')
+}
+function finish(k){
+  const unlocked=read('endings',[]);if(!unlocked.includes(k))saveAs('endings',[...unlocked,k]);
+  state.end=k;checkpoint();fade();sound.play('move');endScreen()
+}
+function endScreen(){
+  modal='epilogue';hud.innerHTML=spots.innerHTML='';
+  const [name,,...paras]=ends[state.end];
+  const news=f('public')?'Finch prints my name beside Mira’s. We both face a hearing.':'Finch leaves two blank spaces in the morning edition. The city fills them with rumors.';
+  ui.innerHTML=`<section class="end"><div><div class="kicker">Dawn / ${read('endings',[]).length} of 4 endings</div><h1>${name}</h1>
+   ${paras.map(p=>msg(p)).join('')}${msg(news,'note')}<div class="line"></div>
+   <div class="micro">${state.visited.length} / 24 sites &nbsp; · &nbsp; ${state.proof.length} clues &nbsp; · &nbsp; ${countSide()} / 5 side cases</div>
+   ${actions(btn('revisit','Return to the Engine','action primary')+btn('title','Main menu'))}</div></section>`
+}
+async function fullscreen(){
+  try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen()}
+  catch{message('Fullscreen is unavailable in this browser.')}
+}
+function command(a){
+  const [k,v]=a.split(':');sound.boot();if(k!=='play')sound.play('click');
+  if(k==='advance'){advance();return}
+  if(k==='answer'){advance(a.slice(7));return}
+  if(k==='play'){playPuzzle(v);return}
+  if(k==='spot'){
+    const n=state.room,x=areas[n].find(q=>q[0]===v)[2]*8.32;
+    const dest=x+(x<140?65:x>690?-65:px<x?-63:63);
+    approach(dest,()=>{dir=x>dest?1:-1;hover='';interact(v,selected);refresh()});return
+  }
+  stopWalk();
+  switch(k){
+    case 'mute':sound.toggle();if(titleMode)title();return;
+    case 'full':fullscreen();return;
+    case 'close':dismiss();return;
+    case 'title':title();return;
+    case 'new':if(read('auto'))openPanel('new');else begin();return;
+    case 'start':begin();return;
+    case 'resume':begin(read('auto'));return;
+    case 'revisit':state.end='';begin(state);return;
+    case 'load':if(v)begin(read('slot'+v));else openPanel('load');return;
+    case 'save':if(read('slot'+v))panel('overwrite','Overwrite slot 0'+v+'?','Manual save',actions(btn('write:'+v,'Overwrite','action primary')+btn('close','Cancel')),'small','slots');else command('write:'+v);return;
+    case 'write':message(saveAs('slot'+v,state)?'Game saved in slot 0'+v:'Saved for this tab only.');openPanel('slots');return;
+    case 'item':chooseItem(v);return;
+    case 'go':travel(+v);refresh();return;
+    case 'scan':showScan=!showScan;refresh();return;
+    case 'book':bookTab='leads';deduction=-1;pair=[];openPanel('book');return;
+    case 'tab':bookTab=v;deduction=-1;pair=[];book();return;
+    case 'link':deduction=+v;pair=[];book();return;
+    case 'pair':{
+      const scroll=$('.body').scrollTop;
+      if(pair.includes(v))pair=pair.filter(k=>k!==v);else pair=[...pair.slice(-1),v];book();
+      if(pair.length!==2)$('.body').scrollTop=scroll;return}
+    case 'match':match();return;
+    case 'end':case 'confirm':act(a);return;
+    default:openPanel(k)
+  }
+}
+stage.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(b&&!b.disabled){command(b.dataset.a);return}
+  if(e.target.closest('[data-next]'))command('advance');
+  else if(e.target.id==='touch'&&!titleMode&&!modal){
+    const r=stage.getBoundingClientRect();selected='';focusText();approach((e.clientX-r.left)/r.width*832);displayHUD();paintArt()
+  }
+});
+stage.addEventListener('pointerover',e=>{
+  const b=e.target.closest('[data-tip]');if(!b)return;
+  if(b.classList.contains('spot'))hover=b.dataset.a.slice(5);
+  focusText(b.dataset.tip)
+});
+stage.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]')){hover='';focusText()}});
+stage.addEventListener('input',e=>{
+  const k=e.target.dataset.setting;if(!k)return;
+  settings[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;applySettings();saveAs('settings',settings)
+});
+stage.addEventListener('contextmenu',e=>{e.preventDefault();if(!titleMode&&!modal){selected='';stopWalk();refresh()}});
+window.addEventListener('keydown',e=>{
+  if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
+  const k=e.key.toLowerCase();
+  if(k==='f'){e.preventDefault();fullscreen();return}
+  if(k==='escape'){
+    if(modal)dismiss();
+    else if(!titleMode){if(selected||showScan){selected='';showScan=false;refresh()}else openPanel('pause')}
+    return
+  }
+  if(modal==='dialog'){
+    if(/^[1-9]$/.test(k))document.querySelectorAll('.choice')[+k-1]?.click();
+    if(k===' '||k==='enter'&&!e.target.closest('button')){e.preventDefault();command('advance')}
+    return
+  }
+  if(titleMode&&!modal){
+    const list=document.querySelectorAll('.options button');
+    if(k==='arrowup'||k==='arrowdown'){e.preventDefault();menuIndex=(menuIndex+(k==='arrowup'?-1:1)+list.length)%list.length;list[menuIndex].focus()}
+    if(k==='enter'&&!e.target.closest('button'))list[menuIndex].click();
+    return
+  }
+  if(modal==='puzzle'&&minigame.id==='pin'&&/^[0-9]$/.test(k)){command('play:'+k);return}
+  const a={m:'map',c:'book',s:'scan',h:'hint',i:'bag'}[k];
+  if(a&&!titleMode){if(!modal)command(a);else if(modal===a)dismiss()}
+});
+applySettings();title();requestAnimationFrame(drawFrame);
