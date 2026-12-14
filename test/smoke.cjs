@@ -17,12 +17,14 @@ function exercisePage(){
     const el=document.querySelector(sel);
     if(!el||el.clientWidth<1||el.clientHeight<1)throw Error('Not visible '+sel)
   };
-  const check=async()=>{
+  const preload=['rain','cast','vale','portraits',...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n));
+  for(const image of preload){image.hidden=true;document.body.appendChild(image)}
+  const check=()=>{
     try{
       const dims=document.querySelector('#stage').getBoundingClientRect();
       if(dims.width<800||dims.height<400)throw Error('Stage geometry '+dims.width+'x'+dims.height);
       requireVisible('.logo');
-      await Promise.all(['rain','cast','vale','portraits',...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n).decode()));
+      if(preload.some(image=>!image.complete||!image.naturalWidth))throw Error('Missing artwork');
       click('settings');document.querySelector('[data-setting="instant"]').click();click('close');
       click('new');requireVisible('.portrait');click('advance');click('advance');
       click('scan');requireVisible('.tag');click('spot:phone');
@@ -49,7 +51,7 @@ function exercisePage(){
 }
 try{
   execFileSync(process.execPath,[join(__dirname,'..','portable.cjs'),file]);
-  const html=fs.readFileSync(file,'utf8').replace('<head>','<head><script>window.onerror=m=>{window.testError=m}</script>')
+  const html=fs.readFileSync(file,'utf8').replace('<head>','<head><script>window.onerror=m=>{window.testError=m;document.title=m}</script>')
     .replace('</body>',()=>'<script>('+exercisePage.toString()+')()</script></body>');
   fs.writeFileSync(file,html);
   const out=execFileSync(process.env.CHROME||'google-chrome',[
@@ -57,7 +59,7 @@ try{
     '--window-size=1280,800','--user-data-dir='+join(dir,'profile'),'--virtual-time-budget=12000',
     '--autoplay-policy=no-user-gesture-required','--dump-dom',pathToFileURL(file).href
   ],{encoding:'utf8',timeout:45000,maxBuffer:16000000,stdio:['ignore','pipe','pipe']});
-  if(!out.includes('<body>BROWSER_PASS</body>'))throw Error(out.match(/<body>BROWSER_FAILURE[^<]*/)?.[0]||'Chrome did not finish');
+  if(!/<body[^>]*>\s*BROWSER_PASS/.test(out))throw Error(out.match(/<body[^>]*>\s*BROWSER_FAILURE[^<]*/)?.[0]||'Incomplete run. '+out.slice(out.indexOf('<body'),out.indexOf('<body')+410)+' … '+out.slice(-300));
   console.log('PASS offline Chrome, all assets, first case, map, inventory, two puzzles, deduction, save and resume.');
 }finally{
   fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
