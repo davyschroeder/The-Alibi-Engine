@@ -126,7 +126,7 @@ const stages=[
   [393,[[328,397],[521,419],[717,417]]],
   [431,[[355,409],[517,392],[690,405]]],
   [321,[[182,392],[421,404],[562,391]]],
-  [515,[[374,422],[486,426],[593,418]]],
+  [515,[[415,422],[486,426],[593,418]]],
   [308,[[201,409],[482,392],[660,401]]],
   [307,[[203,385],[413,401],[689,394]]],
   [488,[[263,402],[402,410],[691,397]]],
@@ -179,7 +179,7 @@ function reachable(room,x){
 // Give each speaker room, including desks shared with someone else's hotspot.
 const marks={
   phone:635,pc:263,len:347,crate:336,locker:566,soda:666,doctor:568,inez:230,piano:275,ash:253,
-  oren:522,film:554,ruth:369,bollard:356,kit:382,mixer:490,reel:579,
+  oren:522,film:554,ruth:369,bollard:356,kit:438,mixer:490,reel:579,
   stand:211,voss:318,lap:553,rin:275,pax:430,sui:462,priest:266,
   finch:612,press:296,posterWall:677,safe:710,grid:319,radio:558
 };
@@ -387,7 +387,7 @@ const expression=[
 let speakerFrame=null;
 function animateFace(time){
   const face=speakerFrame;
-  if(!state.chat||!face||settings.reduced)return;
+  if(!state.chat||!face||!face.canvas.isConnected||settings.reduced)return;
   const {canvas,i,start,base,duration}=face,dt=time-start;
   const frame=Math.floor(dt*9);
   if(face.frame===frame)return;
@@ -456,6 +456,7 @@ function drawFrame(ms){
   }
   ctx.globalCompositeOperation='lighter';
   for(const [i,[x,y,col,r]] of lightRig[room].entries()){
+    if(room===22&&i===0&&!f('powered'))continue;
     const flicker= Math.sin((i+1)*1.61*t+room)*.064 + Math.sin(6.7*t+i)*.026;
     const flash=(i===0&&Math.sin(t*2.1)>.978&&Math.sin(39*t)>0);
     const level=(.24+flicker)*(flash?.3:1);
@@ -492,7 +493,9 @@ function drawFrame(ms){
     }
     if(!state.chat&&(hover===id||tracking===id||isLead(id)||showScan)){
       const hot=hover===id||tracking===id;
-      halo(x*8.32,y*4.68,hot?'73eeff':'ffab42',hot?65:41,(hot?.41:.21)+.085*Math.sin(4*t))
+      const person=speakers[room]&&Math.abs(speakers[room][1]-x*8.32)<39||id==='voss';
+      halo(x*8.32,y*4.68+(person?33:0),hot?'73eeff':'ffab42',person?31:hot?65:41,
+        (person?.14:hot?.41:.21)+.065*Math.sin(4*t))
     }
   }
   ctx.globalCompositeOperation='source-over';actor(t,room);

@@ -85,5 +85,79 @@ function exercise(){
   }
   assert.equal(read('endings').length,4);
   console.log('PASS',state.visited.length,'locations,',areas.flat().length,'hotspots,',countSide(),'side cases,',state.proof.length,'evidence records, both lead orders, 4 endings and save/load.');
+  // Probe every hotspot on an otherwise untouched set, using actual movement.
+  const finalState=read('auto');
+  assert.equal(stages.length,places.length);
+  let probes=0;
+  settings.instant=false;
+  for(let n=0;n<areas.length;n++){
+    for(const [id,,x] of areas[n]){
+      const seed=fresh();seed.room=n;seed.opened=[n];seed.visited=[n];begin(seed);
+      const [spawn,path]=stages[n];
+      assert.equal(px,spawn);assert.equal(reachable(n,px),px);
+      const finishX=standBy(id,x*8.32);
+      assert.equal(finishX,reachable(n,finishX),id+' destination outside the lane');
+      cmd('spot:'+id);
+      let tick=0;
+      while(arrive){
+        assert.ok(++tick<220,id+' never arrived');
+        moveActor(1/60);
+        assert.ok(px>=path[0][0]&&px<=path.at(-1)[0],id+' outside lane');
+        assert.ok(floorAt(n,px)>heights[n]&&floorAt(n,px)<468,id+' missing floor')
+      }
+      assert.equal(px,finishX,id);
+      assert.equal(dir,x*8.32>px?1:-1,id+' facing the wrong direction');
+      assert.ok(state.seen[id]&&modal,id+' did not respond');
+      assert.ok(!JSON.stringify(state.chat).includes('There’s no fresh lead here.'),id+' unhandled');
+      probes++
+    }
+  }
+  assert.equal(probes,99);
+  // Interrupt a walk with a new destination. A cancelled action cannot fire on arrival.
+  begin(fresh());cmd('spot:exit');moveActor(.08);cmd('spot:wall');
+  for(let i=0;i<200;i++)moveActor(1/60);
+  assert.ok(f('birdA')&&!state.seen.exit);
+  settings.instant=true;
+  // A new game must not reveal the caller before Silas answers.
+  begin(fresh());cmd('book');assert.doesNotMatch(ui.innerHTML,/Mira|dead engineer/);cmd('close');
+  spot('phone','signed','why','hired');spot('pc');go(18);spot('wash');go(1);
+  cmd('item:letter');spot('len');assert.ok(f('letterDone')&&!got('letter'));
+  // Old saves had no puzzle drafts. Reopen a lock, reload and verify that
+  // an extra key cannot erase its four digits.
+  const legacy=read('auto');delete legacy.pose;delete legacy.drafts;begin(legacy);
+  spot('locker');inputs(0,0);cmd('close');begin(read('auto'));spot('locker');inputs(1,7,9);
+  assert.equal(minigame.value,'0017');inputs('OK');assert.ok(!state.drafts.pin);
+  begin(finalState);
+  go(10);cmd('spot:ruth');assert.doesNotMatch(ui.innerHTML,/missing a watch|find it in her things/);skip();
+  go(5);cmd('spot:bloom');assert.doesNotMatch(ui.innerHTML,/need sterile glass/);skip();
+  go(23);cmd('spot:finch');assert.doesNotMatch(ui.innerHTML,/Bring a plate/);skip();
+  console.log('PASS',probes,'interactions with frame-by-frame movement, destination bounds, redirection, early items, legacy saves and repeat visits.');
+
+  // A second playthrough avoids favors and the optional broadcast, declines the
+  // bargain, and takes the anonymous print route. A conclusion must still exist.
+  begin(fresh());spot('phone','hired');spot('pc');go(1);spot('len');spot('locker');inputs(0,0,1,7,'OK');
+  go(16);spot('pax');go(3);spot('bag');cmd('item:coil');cmd('item:battery');skip();
+  spot('ticket','use:ticket','go:20');spot('hatch');go(22);use('relay','grid');spot('lever');inputs(0,3,1,2,'OK');
+  spot('radio');link(1,'cab','oath');
+  go(2);spot('doctor');use('wafer','chair');inputs('up0','up0','up0','down1','OK');
+  go(4);spot('inez');spot('jukebox');inputs(2,4,1,3,'OK');
+  go(5);spot('desk');spot('pump');assert.ok(!knows('witness'));
+  link(0,'death','pulse');spot('pump');spot('desk');
+  go(19);spot('tape');go(0);spot('file');go(8);use('key','box');
+  go(9);spot('payphone');go(10);spot('ruth','go:21');spot('medkit');spot('lesson');
+  go(11);use('fuse','breaker');spot('sluice');inputs('up0','up0','up0','up1','down2','down2','OK');
+  link(2,'voice','order');go(6);spot('oren');spot('drawers');use('plate','film');
+  go(23);cmd('item:plate');spot('press','quietPress');go(15);cmd('item:writ');spot('rin','go:14');
+  spot('voss','refuse');spot('lap');go(13);spot('stand');inputs(6);cmd('close');
+  begin(read('auto'));spot('stand');assert.equal(minigame.value,'6');inputs(7,1);
+  go(6);cmd('item:root');spot('vault','close');
+  assert.equal(countSide(),0);assert.ok(!knows('city')&&!f('public')&&!f('bargain'));
+  assert.ok(steps().some(([id])=>id==='kit'));
+  spot('core');assert.equal(ui.innerHTML.match(/ disabled/g).length,3);cmd('confirm:dark');cmd('end:dark');
+  assert.ok(ui.innerHTML.includes('blank spaces'));
+  cmd('revisit');go(12);spot('kit');go(7);spot('core');
+  assert.equal(ui.innerHTML.match(/ disabled/g).length,2);
+  console.log('PASS anonymous route with no side cases, refused offer, partial trial, late recruitment and ending locks.');
+
 }
 vm.runInContext('('+exercise.toString()+')()',game,{filename:'exercise.js'});

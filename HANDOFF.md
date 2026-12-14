@@ -1,5 +1,13 @@
 # The Alibi Engine
 
+## Playtest and continuity pass · 14 December 2026
+
+- **Movement and staging.** Each stage in art.js defines an arrival point and a piecewise floor line. Clamp free walking and all interaction marks to that line. Speaker marks leave face clearance. Use the same coordinates for actor feet, contact shadow, and reflections. Apply foreground silhouettes after the detective, then desk lights and near rain. The world and hotspot plane share a CSS offset to clear the inventory. Check the edges whenever you replace a background.
+- **Animation.** The detective has four walking poses plus standing and device poses. Footsteps follow the gait cycle. NPCs remain part of the paintings. The dialogue canvas animates eyelids, lips and non-human lights in code. The Voss call uses portrait 7. Reduce motion stops the animation and makes movement immediate.
+- **State.** Existing save keys remain valid. Optional pose and drafts fields store position, direction, current target and unsolved puzzle input. Reopen a puzzle to resume from its last input. Solving one clears its draft. The journal tracks hand-ins and omits unavailable destinations. Keep quest text consistent when players collect items before first meeting the contact.
+- **Testing.** The stub-DOM test covers each scene target with simulated walk frames. The offline Chrome run adds real pointer, keyboard and emulated touch inputs. It checks click geometry, cancellation, position restore, restored puzzle inputs, the desktop campaign and four endings. CI screenshots expire after one day. Check the local README for commands.
+
+
 ## Initial playable version · 14 December 2026
 
 A self-contained English point-and-click adventure. No server, analytics, external fonts or runtime downloads. Open index.html directly. Run node portable.cjs to build an offline distribution in one file.

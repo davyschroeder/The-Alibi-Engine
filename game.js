@@ -457,7 +457,7 @@ function command(a){
   if(k==='advance'){advance();return}
   if(k==='answer'){advance(a.slice(7));return}
   if(k==='play'){playPuzzle(v);return}
-  if(k!=='play')message('');
+  message('');
   if(k==='spot'){
     const n=state.room,x=areas[n].find(q=>q[0]===v)[2]*8.32;
     const dest=standBy(v,x);
@@ -480,7 +480,8 @@ function command(a){
     case 'revisit':state.end='';begin(state);return;
     case 'load':if(v)begin(read('slot'+v));else openPanel('load');return;
     case 'save':if(read('slot'+v))panel('overwrite','Overwrite slot 0'+v+'?','Manual save',actions(btn('write:'+v,'Overwrite','action primary')+btn('close','Cancel')),'small','slots');else command('write:'+v);return;
-    case 'write':{checkpoint();
+    case 'write':{
+      checkpoint();
       const saved=saveAs('slot'+v,state);openPanel('slots');
       $('.panel .kicker').textContent=saved?'Saved in slot 0'+v:'Saved for this tab only.';return}
     case 'item':chooseItem(v);return;
@@ -532,7 +533,7 @@ window.addEventListener('keydown',e=>{
   }
   if(modal==='dialog'){
     if(/^[1-9]$/.test(k))document.querySelectorAll('.choice')[+k-1]?.click();
-    if(k===' '||k==='enter'&&!e.target.closest('button')){e.preventDefault();command('advance')}
+    if((k===' '||k==='enter')&&!e.target.closest('button')){e.preventDefault();command('advance')}
     return
   }
   if(titleMode&&!modal){
