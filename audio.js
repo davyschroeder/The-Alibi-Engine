@@ -2,6 +2,7 @@
 // A small Web Audio score. Every note and effect is synthesized locally.
 const sound = (() => {
   let ac, music, fx, rain, wind, feedback, delay, next=0, step=0, mood=0, place=-1;
+  const ambienceGain=.25; // About −12 dB on continuous rain and wind only.
   const hz=n=>440*2**((n-69)/12);
   function nodeGain(value,to) {
     const n=ac.createGain(); n.gain.value=value; n.connect(to); return n;
@@ -37,7 +38,7 @@ const sound = (() => {
     if(!ac)return;
     const t=ac.currentTime,quiet=settings.muted||document.hidden;
     const field=weather.fields[place],level=place<0||field?.near ? .42 : field ? .11 : .025;
-    for(const [bus,v] of [[music,settings.music/100],[fx,settings.fx/100],[rain,level*settings.fx/100]]){
+    for(const [bus,v] of [[music,settings.music/100],[fx,settings.fx/100],[rain,level*ambienceGain*settings.fx/100]]){
       bus.gain.setTargetAtTime(quiet?0:v,t,.12)
     }
   }
