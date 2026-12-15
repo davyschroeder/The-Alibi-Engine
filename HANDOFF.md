@@ -1,5 +1,10 @@
 # The Alibi Engine
 
+## Night Market foreground rain · 15 December 2026.
+
+- Draw the closest streaks after restoring the street mask in the near pass. They cross the noodle stall, Vale, the lockers and the vending unit. The HUD stays above the canvas. Keep the two street masks and the pavement impact bands unchanged.
+- The smoke test checks moving drops over both sides of the market separately from the sheltered areas in the distant pass. Weather and reduced motion settings control all three layers. The mix is unchanged.
+
 ## Inventory and movement · 15 December 2026.
 
 - The bag opens a list of carried objects. I, right-click on a slot and Inspect beside the quick bar lead to the same view. The inspected item and the held item are independent. Zoom and Notes stay local to the current view. Every item in case.js needs an illustration and observation in inspection.js.
@@ -10,13 +15,13 @@
 
 - Loose items have no idle movement, halos or periodic glints. The small newsprint bird stays pinned until collected. Scan, intentional focus, lead settings and pickup animations still work. The school mobile moves together in the draught.
 - Fixed fittings keep their resting pose and steady lighting. The reader runs during playback and the press turns briefly on printing. The camera, ferry, people, flames, boiling stock and moving traffic still respond to their surroundings.
-- The Night Market uses a dry background, separate distant and near streaks and a splash pass on the exposed paving. The first 320 columns and the lockers stay dry. Keep pavement bands in ascending Y order. The platform, pier, memorial and bridge also use these impacts. Rain visuals and reduced motion gate the weather, including foot splashes.
+- The Night Market uses a dry background, separate distant and near streaks and a splash pass on the exposed paving. Keep pavement bands in ascending Y order. The platform, pier, memorial and bridge also use these impacts. Rain visuals and reduced motion gate the weather, including foot splashes.
 - The offline smoke test checks the office lamp and clue over four seconds, both depths of market rain, the dry areas and the weather preferences. No save format changes.
 
 ## Cast, props and movement · 15 December 2026.
 
 - Eleven people now use the body, head and hand layers from assets/layers.webp. Their poses in layers.js respond to conversation. The telephone and satchel also have clean backgrounds. The camera, mechanical arm, barrier, rolling stock, ferry, lamp, hanging objects and vehicles use assets/machinery.webp.
-- Keep placement and pivots in 832 × 466 source coordinates. Draw suspended objects and actors before lighting and Vale. stillScene rebuilds the same layers for photo crops, the map and endings. The Night Market has a new dry plate and no weather correction tile. The first 320 columns stay dry in both rain passes.
+- Keep placement and pivots in 832 × 466 source coordinates. Draw suspended objects and actors before lighting and Vale. stillScene rebuilds the same layers for photo crops, the map and endings. The Night Market has a new dry plate and no weather correction tile.
 - Twelve physical clues share their removal flags with the narrative. Releasing a clue does not respawn the original item. Existing saves use the same schema.
 - The smoke suite checks the stride silhouettes and sole contact, each isolated actor in motion and at rest, the assembled rooms and the market rain boundary. The movement suite checks office traversal time and item alignment.
 

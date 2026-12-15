@@ -103,6 +103,35 @@ const weather=(()=>{
   let seed=873;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const drops=Array.from({length:600},()=>[W*rand(),rand(),rand(),rand()]);
+  // The viewer is out in the rain, in front of both awnings. These drops
+  // cross the entire frame and land below it, never on a shelf or a door.
+  const frontCount=136;
+  const frontDrops=Array.from({length:frontCount},(_,i)=>{
+    const depth=rand();
+    return {start:(i+rand())*W/frontCount,phase:rand(),speed:735+depth*295,
+      length:Math.round(25+depth*16),wide:depth>.24,light:.58+.30*rand()}
+  });
+  function marketForeground(c,t,wind){
+    const height=c.canvas.height,width=W+8;
+    c.save();
+    c.fillStyle='#ddf6ff';
+    const step=Math.round(1/wind);
+    for(const d of frontDrops){
+      // Fall at a fixed velocity, even on a small screen. Wrap offscreen
+      // so the start of the next trail is never visible mid-frame.
+      const span=height+d.length,fall=t*d.speed;
+      const y=Math.floor((d.phase*span+fall)%span)-d.length;
+      const x=Math.floor(((d.start-fall*fields[1].wind)%width+width)%width);
+      for(let j=0;j<d.length;j+=step){
+        const k=j/d.length;
+        c.globalAlpha=d.light*(.23+.72*k);
+        c.fillRect(x-Math.floor(j/step),y+j,d.wide&&k>.23?2:1,Math.min(step,d.length-j))
+      }
+      c.globalAlpha=d.light;
+      c.fillRect(x-Math.floor((d.length-1)/step),y+d.length-2,d.wide?2:1,2)
+    }
+    c.restore()
+  }
   function impacts(c,id,t,wind){
     const lane=pavement[id];
     if(!lane)return;
@@ -167,7 +196,9 @@ const weather=(()=>{
       c.globalAlpha=alpha;
       c.fillRect(x-Math.floor((len-1)/step),y+len-1,wide?2:1,1)
     }
-    c.restore()
+    c.restore();
+    // The street masks end here. The HUD is drawn above the scene canvas.
+    if(market&&near)marketForeground(c,t,wind)
   }
   return {W,H,fields,clip,tiles,separate,paint}
 })();
