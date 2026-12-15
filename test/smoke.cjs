@@ -57,15 +57,15 @@ function exercisePage(){
     const el=document.createElement('canvas');el.width=832;el.height=466;
     const c=el.getContext('2d',{willReadFrequently:true});
     const stride=bitmap('stride');
-    if(stride.naturalWidth!==768||stride.naturalHeight!==512)throw Error('Walking atlas');
+    if(stride.naturalWidth!==768||stride.naturalHeight!==1536)throw Error('Walking atlas');
     const poses=new Set();
-    for(let i=0;i<24;i++){
+    for(let i=0;i<72;i++){
       c.clearRect(0,0,128,128);
       c.drawImage(stride,i%6*128,Math.floor(i/6)*128,128,128,0,0,128,128);
       const data=c.getImageData(0,0,128,128).data;
       if(!data.subarray(122*128*4,124*128*4).some(Boolean))throw Error('No planted boot '+i);
       let value=5381;for(let j=3;j<data.length;j+=4)value=Math.imul(value,33)^data[j];
-      poses.add(value)
+      if(i<24)poses.add(value)
     }
     if(poses.size!==24)throw Error('Duplicate stride');
     const motion=settings.reduced;settings.reduced=false;

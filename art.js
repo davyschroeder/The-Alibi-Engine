@@ -256,7 +256,12 @@ function footWater(t){
 }
 // The stride sheet is six columns of 128px cells. Two contacts per cycle.
 const stepSize=n=>heights[n]*88/248;
-function walkingFrame(n){return (18+Math.round(walk*12/stepSize(n)))%24}
+function walkingFrame(n){
+  const step=stepSize(n),phase=(18+Math.round(walk*12/step))%24;
+  // Shorten the foot reach and arm swing together near a start or stop.
+  const extent=Math.min(walk,Math.abs(goal-px))/step;
+  return phase+(extent<.093?48:extent<.235?24:0)
+}
 function moveActor(dt){
   if(px===goal)return;
   const h=heights[state.room],stride=stepSize(state.room),remaining=Math.abs(goal-px);
@@ -267,7 +272,7 @@ function moveActor(dt){
   const travel=Math.min(remaining,dt*pace);
   const contact=Math.floor((walk+stride*.5)/stride);
   px+=Math.sign(goal-px)*travel;walk+=travel;
-  if(Math.floor((walk+stride*.5)/stride)!==contact)footfall(px+dir*stride*.5,state.room);
+  if(Math.floor((walk+stride*.5)/stride)!==contact)footfall(px+dir*Math.min(stride*.5,Math.abs(goal-px)),state.room);
   if(Math.abs(goal-px)<.5)land()
 }
 const handHeld=new Set(['chart','grid','radio','pc','chair','lap','mixer','sluice','film','core','tape','hatch']);

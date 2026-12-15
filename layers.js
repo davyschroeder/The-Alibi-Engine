@@ -109,7 +109,7 @@ function company(c,n,t,still=false){
     if(calling)oval(c,555,249,2,1.5,'#b1ffed')
   }else if(n===3){
     oval(c,262,337,47,3,'#20122db8');part(c,3,0);
-    if(!still&&f('coil')){
+    if(f('coil')){
       oval(c,267,311,21,5,'#1c1120');
       stroke(c,247,311,285,308,'#c68b52',2)
     }
@@ -158,7 +158,9 @@ function stillScene(n,bg){
     photoLayer=document.createElement('canvas');photoLayer.width=832;photoLayer.height=466
   }
   const c=photoLayer.getContext('2d');c.imageSmoothingEnabled=false;
-  c.drawImage(bg,0,0,832,466);machinery(c,n,0,true);company(c,n,0,true);return photoLayer
+  c.drawImage(bg,0,0,832,466);machinery(c,n,0,true);company(c,n,0,true);
+  if(n===1)counter(c,bg);
+  return photoLayer
 }
 function stageLayers(n,t,bg){
   ctx.save();ctx.scale(1,468/466);
@@ -166,13 +168,17 @@ function stageLayers(n,t,bg){
   if(!settings.reduced)streetLife(n,t,bg);
   company(ctx,n,t,settings.reduced);
   if(n===1){
-    // Bowl in front of Len. An open pot replaces the closed lid.
-    ctx.drawImage(bg,101,267,33,23,101,267,33,23);
-    oval(ctx,164,246,30,6,'#573023');oval(ctx,164,246,29,4,'#ffcf74');
-    oval(ctx,164,246,27,3,'#ad491f');
+    counter(ctx,bg);
     if(!settings.reduced)stockpot(t)
   }
   ctx.restore()
+}
+function counter(c,bg){
+  // The counter hides the apron. The stock and front lip occlude the tips.
+  c.drawImage(bg,101,267,33,23,101,267,33,23);
+  c.drawImage(bg,131,249,68,31,131,249,68,31);
+  oval(c,164,246,30,6,'#573023');oval(c,164,246,29,4,'#ffcf74');
+  oval(c,164,246,27,3,'#ad491f')
 }
 
 
@@ -628,4 +634,3 @@ function machinery(c,n,t,still){
   }
   c.restore()
 }
-

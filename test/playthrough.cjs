@@ -144,7 +144,7 @@ function exercise(){
   approach(635);let duration=0;
   while(px!==goal){
     moveActor(1/60);assert.ok(++duration<180);
-    if(walk)frames.add(walkingFrame(0))
+    if(walk)frames.add(walkingFrame(0)%24)
   }
   assert.equal(frames.size,24);assert.ok(duration>=125&&duration<=165,'office walk speed');
   assert.equal(Object.keys(loose).length,12);

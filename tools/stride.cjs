@@ -1,9 +1,9 @@
-// Bake 24 poses at half resolution, preserving the pixel clusters in Vale's
+// Bake three amplitudes of each of the 24 poses at half resolution, preserving the pixel clusters in Vale's
 // original clothing. The runtime samples one 176-pixel cycle by distance.
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
 const sharp=require('sharp'),path=require('node:path');
 const asset=name=>path.join(__dirname,'..','assets',name+'.webp');
-const sheet=createCanvas(6*128,4*128),c=sheet.getContext('2d');
+const sheet=createCanvas(6*128,12*128),c=sheet.getContext('2d');
 const ink='#070711',steel='#282b39',rust='#a55050',blue='#405869';
 function poly(col,...p){
   c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);
@@ -13,16 +13,17 @@ function place(x,y,a,fn){c.save();c.translate(x,y);c.rotate(a);fn();c.restore()}
 function source(im,...p){
   c.save();c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.clip();c.drawImage(im,0,0);c.restore()
 }
-function leg(near,phase,bob){
+function leg(near,phase,bob,weight){
   const u=(phase+(near?0:1))%2,v=Math.max(0,u-1);
   // One planted sole travels back at the same rate the body advances.
   // The passing foot folds behind the knee and extends ahead for heel strike.
-  const x=126+(near?-4:4)+(u<=1?44-u*88:-44+88*v-15*Math.sin(2*Math.PI*v));
-  const lift=24*Math.sin(v*Math.PI)*(1.12-.43*v);
-  const tilt=.46*Math.sin(v*2*Math.PI)+.3*Math.max(0,v-.6);
-  const y=232-lift,hip=126+(near?-4:4),belt=119+bob;
+  const hipOffset=(near?-1:1)*(10-6*weight);
+  const x=126+hipOffset+weight*(u<=1?44-u*88:-44+88*v-15*Math.sin(2*Math.PI*v));
+  const lift=weight*24*Math.sin(v*Math.PI)*(1.12-.43*v);
+  const tilt=weight*(.46*Math.sin(v*2*Math.PI)+.3*Math.max(0,v-.6));
+  const y=232-lift,hip=126+hipOffset,belt=119+bob;
   const dx=x-hip,dy=y-belt,dist=Math.hypot(dx,dy);
-  const bend=Math.sqrt(Math.max(0,59.7**2-(dist/2)**2));
+  const bend=Math.sqrt(Math.max(0,(56.5+3.2*weight)**2-(dist/2)**2));
   const kx=(hip+x)*.5+bend*dy/dist,ky=(belt+y)*.5-bend*dx/dist;
   const lit=near?steel:'#171721',shade=near?'#151521':'#0e0e17';
   function segment(a,b,d,e,thigh){
@@ -53,11 +54,12 @@ function leg(near,phase,bob){
   })
 }
 function draw(im,i){
-  const phase=i/12,cos=Math.cos(phase*Math.PI),sin=Math.sin(phase*Math.PI);
-  const bob=2.3*Math.cos(phase*2*Math.PI-.58);
+  const weight=[1,.66,.29][Math.floor(i/24)];
+  const phase=i%24/12,cos=weight*Math.cos(phase*Math.PI),sin=weight*Math.sin(phase*Math.PI);
+  const bob=weight*2.3*Math.cos(phase*2*Math.PI-.58);
   c.save();c.translate(i%6*128,Math.floor(i/6)*128);c.scale(.5,.5);
   c.beginPath();c.rect(0,0,256,256);c.clip();c.imageSmoothingEnabled=false;
-  const tail=76+8*sin+4*cos;
+  const tail=97-21*weight+8*sin+4*cos;
   // Back panel and opposite arm behind the legs.
   poly(ink,109,91,144,99,150,129,140+13*cos,179,98,174,tail-5,181);
   poly('#17222d',135,106,144,118,139+13*cos,172,124,165);
@@ -84,10 +86,10 @@ function draw(im,i){
       })
     })
   }
-  arm(false);leg(false,phase,bob);leg(true,phase,bob);
+  arm(false);leg(false,phase,bob,weight);leg(true,phase,bob,weight);
   c.save();c.translate(0,bob);
   // Split overcoat, with delayed motion in the weighted lower edge.
-  const hem=128+10*cos-5*sin;
+  const hem=137-9*weight+10*cos-5*sin;
   poly(ink,103,86,149,88,147,118,hem,198,tail+7,189,tail-8,181,89,145,99,111);
   poly('#171b29',105,99,146,100,142,120,hem-3,194,tail+4,184,tail-3,180,94,141);
   poly('#292f40',118,103,138,104,121,136,tail+9,185,tail+1,181,96,152);
@@ -105,7 +107,7 @@ function draw(im,i){
 }
 (async()=>{
   const im=await loadImage(asset('vale'));
-  for(let i=0;i<24;i++)draw(im,i);
+  for(let i=0;i<72;i++)draw(im,i);
   const raw=c.getImageData(0,0,sheet.width,sheet.height);
   for(let i=3;i<raw.data.length;i+=4)raw.data[i]=raw.data[i]<120?0:255;
   c.putImageData(raw,0,0);
