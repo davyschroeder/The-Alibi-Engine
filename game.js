@@ -153,8 +153,12 @@ function displayHUD(){
   hud.inert=spots.inert=!!modal;
   focusText()
 }
-function focusText(name=''){
+function focusText(name='',slot=''){
   const box=$('#focus');if(!box)return;
+  if(slot&&selected){
+    box.textContent=slot===selected?'Put away '+name:'Combine '+items[selected][0]+' with '+name;
+    return
+  }
   box.textContent=selected?'Use '+items[selected][0]+(name?' on '+name:'  ·  Choose a target'):name
 }
 function dialogue(){
@@ -656,7 +660,7 @@ stage.addEventListener('click',e=>{
 stage.addEventListener('pointerover',e=>{
   const b=e.target.closest('[data-tip]');if(!b)return;
   if(b.classList.contains('spot'))hover=b.dataset.a.slice(5);
-  focusText(hover&&!selected?'':b.dataset.tip)
+  focusText(hover&&!selected?'':b.dataset.tip,b.classList.contains('slot')?b.dataset.a.slice(5):'')
 });
 stage.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]')){hover='';focusText()}});
 stage.addEventListener('input',e=>{

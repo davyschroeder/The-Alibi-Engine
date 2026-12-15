@@ -68,6 +68,12 @@ async function test(browser,phone){
     const controls=await page.locator('.examination .actions').boundingBox();
     assert.ok(controls.y+controls.height<=viewport.height&&controls.x+controls.width<=viewport.width);
     await press('close');assert.equal(await page.locator('.slot.chosen').count(),1);
+    if(!phone){
+      await target('item:wafer').hover();
+      assert.equal(await page.locator('#focus').textContent(),'Put away Glass wafer');
+      await target('item:stub').hover();
+      assert.equal(await page.locator('#focus').textContent(),'Combine Glass wafer with Rail stub')
+    }
     await press('item:wafer');assert.equal(await page.locator('.slot.chosen').count(),0);
     if(!phone){
       await target('item:wafer').click({button:'right'});assert.equal(await label(),'Glass wafer');
