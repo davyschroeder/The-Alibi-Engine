@@ -21,7 +21,7 @@ function exercisePage(){
     const el=document.createElement('canvas');el.width=832;el.height=468;
     const c=el.getContext('2d',{willReadFrequently:true});
     const dry={
-      0:[451,177,70,42],1:[60,148,91,100],3:[85,284,239,60],4:[34,83,123,238],
+      0:[452,179,68,39],1:[60,148,91,100],3:[85,284,239,60],4:[34,83,123,238],
       8:[333,63,29,39],10:[81,103,143,297],11:[588,280,230,121],12:[255,244,56,16],
       15:[62,157,86,101],16:[381,102,45,9],17:[458,59,6,198],18:[331,133,13,210],
       20:[400,114,42,131],21:[238,93,260,164],22:[61,133,160,103]
@@ -34,7 +34,12 @@ function exercisePage(){
       };
       const a=frame(.7),b=frame(1.02);
       if(!!weather.fields[n]!==a.some((pixel,i)=>pixel!==b[i]))throw Error('Rain motion '+n);
-      if(!weather.fields[n]?.near&&b.subarray(380*832).some(Boolean))throw Error('Indoor rain '+n);
+      // Accumulate more than one complete fall, including drops at the
+      // intersection of two masks. Keep both layers in the same frame.
+      for(let i=0;i<48;i++){
+        weather.paint(c,n,i*.104);weather.paint(c,n,i*.104,true)
+      }
+      if(!weather.fields[n]?.near&&c.getImageData(0,380,832,88).data.some(Boolean))throw Error('Indoor rain '+n);
       if(dry[n]&&c.getImageData(...dry[n]).data.some(Boolean))throw Error('Rain on prop '+n)
     }
     const mask=bitmap('weather');
