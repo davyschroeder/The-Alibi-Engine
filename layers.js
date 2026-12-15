@@ -42,7 +42,7 @@ function oval(c,x,y,w,h,col){
   c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
 }
 let engaged=0,animationTick=0,taken=null;
-function resetLayers(){engaged=0;animationTick=enteredAt=elapsed;taken=null;raisedAt=doorsAt=-10}
+function resetLayers(){engaged=0;animationTick=enteredAt=elapsed;taken=null;raisedAt=doorsAt=printAt=-10}
 function poseFor(n,t){
   const [,x]=speakers[n],who=state.chat?.lines[state.chat.index]?.[0];
   const talking=speakers[n][0]===who;
@@ -97,14 +97,11 @@ function company(c,n,t,still=false){
   c.save();
   if(n===0){
     const calling=!still&&state.chat&&attention==='phone';
-    const ring=!still&&!f('hired')&&!state.seen.phone&&t-lastRing<.76;
-    const dx=ring?Math.round(2*Math.sin(52*t)):0;
     for(let i=0;i<60;i++){
       const a=i/60*Math.PI;
-      const x=570+dx+10*Math.cos(a),y=254+51*Math.sin(a);
+      const x=570+10*Math.cos(a),y=254+51*Math.sin(a);
       oval(c,x,y,2,2,'#170f11');if(i%2)oval(c,x+1,y,1,.6,'#946744')
     }
-    c.translate(dx,ring?-Math.round(Math.abs(Math.cos(t*42))*2):0);
     part(c,0,0);
     if(calling)oval(c,555,249,2,1.5,'#b1ffed')
   }else if(n===3){
@@ -185,7 +182,7 @@ function counter(c,bg){
 // Separate physical evidence. The flags describe removal from the world,
 // so handing an item over never respawns it in its original location.
 const loose={
-  wall:['birdA',110,137,1.3],wash:['letter',116,287,1.1],
+  wall:['birdA',110,137,.96],wash:['letter',116,287,1.1],
   bag:['coil',270,313,.95],vial:['vial',390,254,1.1],
   seat:['ribbon',187,331,1.34],bloom:['sample',117,211,1],
   coat:['watch',783,180,1.02],craneB:['birdB',119,355,1.28],
@@ -195,6 +192,7 @@ const loose={
 function liftObject(key){
   if(key==='access')raisedAt=elapsed;
   if(key==='ride')doorsAt=elapsed;
+  if(key==='printed')printAt=elapsed;
   if(settings.reduced)return;
   for(const [id] of areas[state.room]){
     const ref=loose[id];
@@ -208,10 +206,12 @@ function takeAnimation(t){
   const [key,x,y,size]=taken.ref;
   const q=p*p*(3-2*p),h=heights[state.room],dy=floorAt(state.room,px)-h*.44;
   ctx.save();ctx.globalAlpha=Math.min(1,(1-p)*4);
-  prop(key,x+(px+dir*h*.09-x)*q,y+(dy-y)*q-Math.sin(p*Math.PI)*56,size*(1.2-.48*q),t);
+  prop(key,x+(px+dir*h*.09-x)*q,y+(dy-y)*q-Math.sin(p*Math.PI)*56,size*(1.2-.48*q));
   ctx.restore()
 }
-function prop(key,x,y,size,t){
+// Uncollected evidence never receives a time signal. Only the pickup path
+// above can move it. The school mobile is part of the room itself.
+function prop(key,x,y,size){
   ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(size,size);
   const gold='#eca349',cream='#ffebba',shade='#93472a',dark='#190f22',steel='#6686a4',aqua='#8dffef';
   const dot=(x,y,w,h,col)=>{ctx.fillStyle=col;ctx.fillRect(x,y,w,h)};
@@ -220,19 +220,15 @@ function prop(key,x,y,size,t){
     ctx.fillStyle=col;ctx.fill()
   };
   if(key.startsWith('bird')){
-    const [a,b]=key==='birdC'?['#69ddee','#327fb9']:key==='birdB'?['#ff8186','#b43158']:[cream,'#c18355'];
-    const flutter=Math.round(2*Math.sin(t*3));
-    ctx.rotate(.085*Math.sin(t*2.9+x));
+    const [a,b,fold]=key==='birdC'?['#69ddee','#327fb9',cream]:key==='birdB'?['#e88788','#983552','#efb3a5']:['#caa27f','#835338','#e1b992'];
     plane(dark,-12,-4,-7,-5,-5,-3,-9,-11,0,-3,11,-9,7,0,13,-2,4,6,-5,6,-8,-3);
     plane(b,-5,1,-9,-10,2,-1,3,4);
     plane(a,-4,1,-9,-9,0,-1);
-    plane('#fff8e4',-2,2,10,-8+flutter,6,0,1,4);
+    plane(fold,-2,2,10,-8,6,0,1,4);
     plane(b,-3,5,11,-1,4,5);plane(a,-7,-4,-4,0,6,1,-3,5,-6,3,-8,-3,-11,-4);
-    plane('#fff3cf',-8,-4,-2,3,-6,2)
+    plane(fold,-8,-4,-2,3,-6,2)
   }else if(key==='sample'){
-    for(let i=0;i<17;i++){
-      const p=(t*.42+i/17)%1;dot(Math.round(12*Math.cos(i*36+p*2)),-Math.round(23*p),i%2+1,2,i%3?aqua:'#fffbea')
-    }
+    for(const [x,y] of [[-6,-4],[-3,-7],[0,-3],[3,-5],[6,-8]])dot(x,y,1,2,aqua)
   }else if(key==='letter'||key==='plate'){
     ctx.rotate(key==='letter'?-.26:-.055);
     dot(-11,-7,22,15,dark);dot(-10,-6,20,13,key==='letter'?cream:steel);
@@ -261,7 +257,6 @@ function prop(key,x,y,size,t){
     dot(-5,5,10,1,cream)
   }else{
     const reel=key==='spool';
-    if(reel)ctx.rotate(t*.62);
     for(const [r,col] of [[11,dark],[10,reel?steel:shade],[9,reel?'#dbc6a9':gold],[7,dark],[5,reel?'#80667a':gold],[3,dark]])oval(ctx,0,0,r,r,col);
     for(let i=0;i<(reel?3:12);i++){
       ctx.rotate(Math.PI/(reel?1.5:6));dot(-1,4,2,6,reel?cream:shade);dot(1,6,1,3,reel?steel:cream)
@@ -269,20 +264,14 @@ function prop(key,x,y,size,t){
   }
   ctx.restore()
 }
-function looseObjects(n,t){
+function looseObjects(n){
   ctx.save();ctx.globalCompositeOperation='source-over';ctx.scale(1,468/466);
   for(const [id] of areas[n]){
     const ref=loose[id];if(!ref||f(ref[0])||id==='drawers'&&!f('archivist'))continue;
     const [key,x,y,scale]=ref;
-    if(id==='craneC'){halo(x,y,'ffe3b0',20,.19+.1*Math.sin(t*3));continue}
-    if(!['wall','craneC','coat','bloom'].includes(id))oval(ctx,x,y+7,12*scale,3,'#140c1cb5');
-    prop(key,x,y,scale,t);
-    ctx.globalCompositeOperation='lighter';
-    halo(x,y,key==='sample'?'38c7ff':'73ffdb',26,.21+.12*Math.sin(3*t+x));
-    if((t+x)%3.8<.38){
-      ctx.fillStyle='#fffbda';ctx.fillRect(x+5,y-10,1,6);ctx.fillRect(x+3,y-8,5,1)
-    }
-    ctx.globalCompositeOperation='source-over'
+    if(id==='craneC')continue;
+    if(!['wall','coat','bloom'].includes(id))oval(ctx,x,y+7,12*scale,3,'#140c1cb5');
+    prop(key,x,y,scale)
   }
   ctx.restore()
 }
@@ -393,19 +382,7 @@ function streetLife(n,t,bg){
       ctx.fillStyle='#ffba5d49';ctx.fillRect(338,204+line,33,1);
       ctx.fillStyle='#ffe190';if(t%.9<.59)ctx.fillRect(339,225,4,2);break
     }
-    case 1:{
-      crowd(t);
-      if(showWeather()){
-        ctx.globalCompositeOperation='lighter';
-        for(let i=0;i<22;i++){
-          const phase=(t*1.66+.39*i)%1;
-          const y=275+(i*61)%174;
-          const x=332+(i*83)%(y<330?195:244);
-          ctx.globalAlpha=.31*(1-phase);ctx.strokeStyle=i%2?'#f386b2':'#73e9ff';
-          ctx.beginPath();ctx.ellipse(x,y,2+phase*13,.6+phase*2.7,0,0,7);ctx.stroke()
-        }
-      }break
-    }
+    case 1:crowd(t);break;
     case 2:{
       const y=162+Math.round(30*(1+sine));
       ctx.globalCompositeOperation='lighter';halo(201,y,'42fdf6',57,.32,.11);
@@ -421,15 +398,10 @@ function streetLife(n,t,bg){
     }
     case 4:
       flicker(240,195,.8,t);flicker(80,344,1.1,t);break;
-    case 5:
-      rotor(bg,741,258,23,29,t*.36);
-      for(let i=0;i<14;i++){
-        const s=(t*.15+i*.33)%1;
-        ctx.globalCompositeOperation='lighter';
-        halo(88+51*Math.cos(i*64+s*2),243-137*s,'52bfff',8,.55*Math.sin(s*Math.PI))
-      }break;
     case 6:
-      for(const x of [692,767])rotor(bg,x,x===692?252:273,16,19,t*(f('archivist')?2:.76));break;
+      if(attention==='film'&&state.chat&&knows('original')){
+        for(const x of [692,767])rotor(bg,x,x===692?252:273,16,19,t*2)
+      }break;
     case 7:
       ctx.globalCompositeOperation='lighter';
       for(let i=0;i<5;i++){
@@ -437,8 +409,6 @@ function streetLife(n,t,bg){
         halo(416+Math.cos(a)*73,88+Math.sin(a)*74,'ff492a',19,.76);
         ctx.fillStyle='#ffc49a';ctx.fillRect(Math.round(415+Math.cos(a)*73),Math.round(87+Math.sin(a)*74),2,3)
       }break;
-    case 8:
-      ctx.globalCompositeOperation='lighter';halo(693,214,'ffae46',39,.17+.11*sine);break;
     case 9:
       for(const [x,y] of [[135,351],[149,353],[166,349],[193,346],[222,347],[103,354]])flicker(x,y,.9,t);
       break;
@@ -470,7 +440,7 @@ function streetLife(n,t,bg){
     case 16:
       ctx.globalCompositeOperation='lighter';
       for(let i=0;i<4;i++)halo(701+29*i,148+Math.sin(t*2.8+i)*22,'26dbff',13,.48);
-      halo(260,104,'ffa623',13,.42+.27*sine);break;
+      break;
     case 17:{
       ctx.save();ctx.beginPath();ctx.rect(0,0,220,146);ctx.clip();
       rotor(bg,76,51,26,38,t*.19);ctx.restore();
@@ -480,9 +450,8 @@ function streetLife(n,t,bg){
     }
     case 18:{
       for(const [x,y,w,h] of [[34,281,24,39],[116,283,21,41],[180,284,17,37],[227,281,14,34]]){
-        if(x===116&&f('letter'))continue;
-        const a=x===116?t*1.31:t*.73+x;
-        rotor(bg,x,y,w,h,a);
+        if(x===116&&!f('letter'))continue;
+        rotor(bg,x,y,w,h,t*.73+x);
         ctx.save();ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,7);ctx.clip();
         stroke(ctx,x-10,y+11,x+4,y-22,'#acfbff42',2);ctx.restore()
       }break
@@ -502,9 +471,14 @@ function streetLife(n,t,bg){
         const u=(t*.175)%1;
         halo(78+134*u,191+Math.sin(u*6)*14,'55ee94',12,.72)
       }break;
-    case 23:
-      rotor(bg,223,220,19,37,t*(f('printed')?-2:-.6));
-      rotor(bg,108,352,29,68,t*.65);break
+    case 23:{
+      const p=(t-printAt)/3;
+      if(p>=0&&p<1){
+        const angle=p*p*(3-2*p)*2*Math.PI;
+        rotor(bg,223,220,19,37,-angle);
+        rotor(bg,108,352,29,68,angle)
+      }break
+    }
   }
   ctx.restore()
 }
@@ -547,7 +521,7 @@ const equipment={
   bird8:[502,371,385,89,28,20],
   bird9:[534,371,385,34,43,25]
 };
-let enteredAt=0,raisedAt=-10,doorsAt=-10;
+let enteredAt=0,raisedAt=-10,doorsAt=-10,printAt=-10;
 function machinery(c,n,t,still){
   const sheet=bitmap('machinery');if(!sheet.naturalWidth)return;
   const wave=(rate,delay=0)=>still?0:Math.sin(rate*t+delay);
@@ -575,11 +549,11 @@ function machinery(c,n,t,still){
   c.save();
   switch(n){
     case 0:
-      hinged('lamp',525,191,.026*wave(1.6)+.012*wave(2.4));
+      draw('lamp');
       break;
     case 1:
       for(const [j,x,y] of [[0,54,67],[1,241,123],[2,301,143]]){
-        const motion=.065*wave(1.57+j*.12,j)+.021*wave(3.2,j*2);
+        const motion=(.004+.005*j)*wave(1.57+j*.12,j);
         hinged('lantern'+j,x,y,motion)
       }break;
     case 3:{
@@ -612,24 +586,23 @@ function machinery(c,n,t,still){
       hinged('arm',294,270,f('access')?-1.26*ease(raisedAt,1.15):0);break
     }
     case 16:{
-      const awake=!still&&f('coil');
-      const tilt=awake?-.11+.18*wave(1.8):.062*wave(1.4);
-      hinged('claw',83,175,.115*wave(1.4)+.04*wave(3.1));
+      const awake=!still&&attention==='bot'&&state.chat;
+      const tilt=awake?-.07+.05*wave(1.8):0;
+      draw('claw');
       c.save();pivot(c,237,110,tilt);draw('head');
       if(awake){c.globalCompositeOperation='lighter';halo(257,116,'67f4ff',14,.53+.11*wave(4))}c.restore();break
     }
     case 20:
-      for(const x of [94,176,248,289,548,591,666,746]){
-        hinged('grip'+x,x,61,.132*wave(2.56,x*.002)+.037*wave(4.1,x))
-      }break;
+      for(const x of [94,176,248,289,548,591,666,746])draw('grip'+x);
+      break;
     case 21:
       for(let j=0;j<10;j++){
         // The child's orange origami is itself the collectible.
         if(j===6&&f('birdC'))continue;
         const key='bird'+j,[,,x,y,w,h]=equipment[key],u=x+w/2,v=y+h*.5;
-        c.save();pivot(c,u,0,.069*wave(1.34+.012*j,x*.04)+.017*wave(2.2,j));
+        c.save();pivot(c,u,0,.018*wave(1.34+.012*j,x*.04));
         stroke(c,u,0,u,v,'#a78e7bb3',.9);
-        hinged(key,u,v,.15*wave(2.6,j*4));c.restore()
+        hinged(key,u,v,.045*wave(2.6,j*4));c.restore()
       }break
   }
   c.restore()

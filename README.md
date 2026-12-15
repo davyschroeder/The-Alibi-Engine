@@ -6,6 +6,8 @@ Vesper City, 2187. A dead engineer hires private investigator Silas Vale. By daw
 
 ## Play
 
+[Play The Alibi Engine on Cloudflare](https://the-alibi-engine.invict.workers.dev/). Saves are local to the browser and the address where you play.
+
 Download the repository with **Code → Download ZIP**, extract it, then open **index.html** in a modern browser. No installation, build, server or network connection is required. Keep the scripts and assets beside the HTML file.
 
 The game is in English. A mouse, touchscreen or keyboard works. For phones, turn the screen sideways. Audio starts after the first interaction. Turn off **Rain & lightning visuals** in Settings to keep other animations running. Reduce motion also hides the weather. The effects volume controls the sound separately.
@@ -15,6 +17,7 @@ The game is in English. A mouse, touchscreen or keyboard works. For phones, turn
 ## Field manual
 
 - Click a person or object to walk over and investigate. Select **Scan** to see interactive areas. The gold pulse marks a lead and can be disabled in Settings.
+- Look closely at the scenery for loose items. They stay still until you pick them up. The glimmer of falling rain and ripples on the street are weather effects.
 - Select an inventory item and then its target, or select two items to combine them. The bag icon opens item descriptions.
 - Open **Map** to travel. New destinations appear as you collect evidence. The clock follows the story. You can revisit earlier districts.
 - Open **Casebook → Deduce** to compare records. Choose a question and pin two photographs. Remove either pin to try a different pair. The journal includes your current leads, dialogue history and optional cases.

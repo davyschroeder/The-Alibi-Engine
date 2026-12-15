@@ -12,24 +12,26 @@ const weather=(()=>{
         [451,219,451,177,461,171,514,171,534,190,523,219],
         [544,109,586,117,612,88,646,84,646,217,585,217,593,168,545,137]]},
     // The noodle counter and its stools are under the striped canopy.
-    1:{sky:[[323,0,635,0,526,137,525,170,563,197,560,253,532,257,535,306,579,325,738,407,832,434,832,466,322,466,322,271,388,237,390,185,323,147]],
-      near:[[329,118,523,118,571,239,534,253,535,308,586,329,790,424,832,427,832,466,323,466]],wind:.055},
+    // Follow the opposite eave, the crates and the foot of the lockers.
+    1:{sky:[[321,0,618,0,618,65,568,93,522,141,522,158,559,187,559,253,532,257,532,309,584,331,731,389,806,410,832,410,832,466,322,466,322,271,388,237,390,185,321,147]],
+      near:[[324,0,572,0,572,89,522,141,522,161,560,190,560,250,532,257,532,309,585,332,735,394,809,411,832,411,832,466,323,466]],
+      wind:.145,rate:1.28,brightness:2.12},
     3:{sky:[rect(0,87,20,245),rect(68,138,303,246),[318,61,721,61,721,306,342,306,342,274,318,274],rect(774,52,832,162)],
       cover:[rect(245,136,260,246),rect(88,136,107,246),rect(358,60,452,75),rect(630,60,722,75)],
-      near:[[320,56,721,56,721,387,342,387,342,276,320,276]],wind:.04},
+      near:[[320,56,721,56,721,387,342,387,342,276,320,276]],wind:.06,brightness:1.25},
     4:{sky:[rect(281,77,410,231),rect(415,77,521,231),rect(526,77,598,226)]},
     8:{sky:[[446,166,106,104]]},
     9:{sky:[all],cover:[[548,229,541,219,572,130,591,101,626,98,608,55,641,16,683,16,720,70,711,117,689,232,731,337,545,337],
       [0,0,248,0,328,113,302,223,302,356,0,418],rect(725,165,828,357)],
-      near:[all],wind:.055},
+      near:[all],wind:.085,brightness:1.35},
     10:{sky:[[287,0,752,0,752,94,692,199,656,253,635,331,294,330]],
-      near:[[289,0,745,0,680,241,689,362,832,398,832,466,231,466,302,305]],wind:.135,rate:.56},
+      near:[[289,0,745,0,680,241,689,362,832,398,832,466,231,466,302,305]],wind:.135,rate:.78,brightness:1.35},
     11:{sky:[[171,225,171,157,184,115,209,82,242,57,286,33,332,18,379,11,458,11,505,18,550,34,595,57,624,87,645,119,656,157,656,221,599,257,174,257]],
       cover:[rect(198,0,204,258),rect(287,0,293,258),rect(372,0,378,258),rect(455,0,460,258),rect(538,0,544,258),rect(629,0,635,258),rect(168,55,661,61)]},
     12:{sky:[rect(260,74,608,275)],cover:[rect(260,74,311,151),[254,272,254,239,281,232,274,183,353,140,362,149,366,275,346,275,345,161,293,191,303,231,319,240,319,263],rect(577,249,609,275)]},
     15:{sky:[[230,135,244,132,244,0,502,0,626,83,626,359,230,359]],
       cover:[rect(232,237,296,360),rect(295,261,570,281),rect(600,0,616,360)],
-      near:[[245,0,508,0,626,85,626,357,832,390,832,466,0,466,0,412,230,382,230,140]],wind:.09},
+      near:[[245,0,508,0,626,85,626,357,832,390,832,466,0,466,0,412,230,382,230,140]],wind:.09,brightness:1.25},
     16:{sky:[[283,54,395,54,411,39,475,39,466,77,499,87,499,198,397,198,391,176,278,176]],
       cover:[[364,95,420,93,460,121,404,120,364,108]]},
     17:{sky:[[461,151,94,107]],cover:[rect(457,39,465,263),rect(364,158,558,165),rect(365,227,405,264)]},
@@ -87,33 +89,83 @@ const weather=(()=>{
     return base.canvas
   }
 
+  // Wet pavement bands, in perspective: [y, left edge, right edge].
+  // Impacts are behind Vale and never placed on counters, benches or walls.
+  const pavement={
+    1:[[246,418,508],[278,340,524],[311,341,524],[355,341,612],[411,341,739],[453,341,797]],
+    3:[[337,350,523],[380,350,691]],
+    9:[[365,335,492],[407,274,492],[454,247,775]],
+    10:[[364,333,644],[405,312,677],[454,276,729]],
+    15:[[318,378,525],[370,316,570],[403,229,702],[454,114,771]]
+  };
   // Pixel steps follow the wind, with a brighter leading edge. The speed is
   // in world pixels per second and does not change with the size of a pane.
   let seed=873;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const drops=Array.from({length:600},()=>[W*rand(),rand(),rand(),rand()]);
+  function impacts(c,id,t,wind){
+    const lane=pavement[id];
+    if(!lane)return;
+    const start=lane[0][0],span=lane.at(-1)[0]-start;
+    c.save();c.globalCompositeOperation='lighter';
+    for(let i=0;i<(id===1?46:17);i++){
+      const [u,v,phase,d]=drops[i+id*13];
+      // Include the last part of the fall in the cycle of its landing.
+      const clock=t/(.73+.63*d)+phase,cycle=Math.floor(clock+.09),p=clock-cycle;
+      if(p>.48)continue;
+      const depth=(v+cycle*.38197)%1,y=Math.round(start+span*depth);
+      const j=lane.findIndex(([row],k)=>k>0&&row>=y);
+      const [y0,l0,r0]=lane[j-1],[y1,l1,r1]=lane[j],q=(y-y0)/(y1-y0);
+      const l=l0+(l1-l0)*q,r=r0+(r1-r0)*q;
+      const x=Math.round(l+(r-l)*((u+cycle*.61803)%1));
+      const color=id===1&&i%3===0?'#ff9aca':'#a0ddff';
+      c.fillStyle=c.strokeStyle=color;
+      if(p<0){
+        const h=Math.round(-p*510);
+        c.globalAlpha=.42;
+        c.fillRect(x+Math.round(h*wind),y-h-5,1,6);
+        continue
+      }
+      const spread=p/.48,radius=(1+spread*13)*(.52+depth*.65);
+      c.globalAlpha=(1-spread)*(.32+depth*.22);
+      c.beginPath();c.ellipse(x,y,radius,.55+radius*.2,0,0,Math.PI*2);c.stroke();
+      if(p<.16){
+        const a=p/.16,dy=Math.round(4*a*(1-a)*(2+depth*4));
+        for(const side of [-1,1])c.fillRect(x+side*Math.round(a*6),y-dy,1,2)
+      }
+    }
+    c.restore()
+  }
   function paint(c,id,t,near=false){
     const field=fields[id];
     if(!field||(near&&!field.near))return;
     const height=c.canvas.height;
     c.save();c.scale(1,height/H);
+    const town=!!field.near,wind=(field.wind??.085)+.012*Math.sin(t*.91);
+    if(!near)impacts(c,id,t,wind);
     clip(c,field,near);c.scale(1,H/height);
-    const town=!!field.near,wind=(field.wind??.085)+.022*Math.sin(t*.91);
-    const count=Math.floor((near?78:town?440:505)*(field.rate||1));
+    const market=id===1;
+    const density=near?(market?165:78):town?440:505;
+    const count=Math.floor(density*(field.rate||1));
     const offset=id==='rain'?0:id*71;
-    c.fillStyle=id==='rain'?'#ffc9ce':id===3||id===4?'#eadfff':'#c3eaff';
+    c.fillStyle=id==='rain'?'#ffc9ce':id===3||id===4?'#eadfff':market&&near?'#e1faff':'#c3eaff';
     const step=Math.round(1/wind);
     for(let i=0;i<count;i++){
       const [x0,phase,depth,s]=drops[(i+offset+(near?472:0))%drops.length];
       const speed=(near?506:town?264:206)+depth*(near?270:214);
       const y=Math.floor(((phase+t*speed/(height+19))%1)*(height+19))-18;
       const x=Math.floor((x0+W-y*wind)%W);
-      const len=Math.round((near?9:4)+depth*(near?9:7));
-      const alpha=(near?.14:.09)+s*(near?.27:.2);
+      const len=Math.round((near?10:4)+depth*(near?11:7)+(market?(near?6:3):0));
+      const alpha=((near?.14:.09)+s*(near?.27:.2))*(field.brightness||1);
+      // Broader tips still read as drops when the canvas is scaled down.
+      const wide=near&&market&&depth>.56;
       c.globalAlpha=alpha*.64;
-      for(let j=0;j<len;j+=step)c.fillRect(x-Math.floor(j/step),y+j,1,Math.min(step,len-j));
+      for(let j=0;j<len;j+=step){
+        if(wide&&j>=step)c.globalAlpha=alpha*.83;
+        c.fillRect(x-Math.floor(j/step),y+j,wide&&j>=step?2:1,Math.min(step,len-j))
+      }
       c.globalAlpha=alpha;
-      c.fillRect(x-Math.floor((len-1)/step),y+len-1,1,1)
+      c.fillRect(x-Math.floor((len-1)/step),y+len-1,wide?2:1,1)
     }
     c.restore()
   }

@@ -1,5 +1,12 @@
 # The Alibi Engine
 
+## Quiet clues and street rain · 15 December 2026.
+
+- Loose items have no idle movement, halos or periodic glints. The small newsprint bird stays pinned until collected. Scan, intentional focus, lead settings and pickup animations still work. The school mobile moves together in the draught.
+- Fixed fittings keep their resting pose and steady lighting. The reader runs during playback and the press turns briefly on printing. The camera, ferry, people, flames, boiling stock and moving traffic still respond to their surroundings.
+- The Night Market uses a dry background, separate distant and near streaks and a splash pass on the exposed paving. The first 320 columns and the lockers stay dry. Keep pavement bands in ascending Y order. The platform, pier, memorial and bridge also use these impacts. Rain visuals and reduced motion gate the weather, including foot splashes.
+- The offline smoke test checks the office lamp and clue over four seconds, both depths of market rain, the dry areas and the weather preferences. No save format changes.
+
 ## Cast, props and movement · 15 December 2026.
 
 - Eleven people now use the body, head and hand layers from assets/layers.webp. Their poses in layers.js respond to conversation. The telephone and satchel also have clean backgrounds. The camera, mechanical arm, barrier, rolling stock, ferry, lamp, hanging objects and vehicles use assets/machinery.webp.

@@ -34,6 +34,17 @@ function exercisePage(){
       };
       const a=frame(.7),b=frame(1.02);
       if(!!weather.fields[n]!==a.some((pixel,i)=>pixel!==b[i]))throw Error('Rain motion '+n);
+      if(n===1){
+        // A faint handful of streaks disappears in the neon. Check bright
+        // moving pixels in the open lane, separately for both depth passes.
+        for(const near of [false,true]){
+          c.clearRect(0,0,832,468);weather.paint(c,n,1.02,near);
+          const lane=c.getImageData(333,66,188,336).data;
+          let visible=0;
+          for(let i=3;i<lane.length;i+=4)if(lane[i]>=85)visible++;
+          if(visible<(near?180:240))throw Error('Market rain too faint '+near+' '+visible)
+        }
+      }
       // Accumulate more than one complete fall, including drops at the
       // intersection of two masks. Keep both layers in the same frame.
       for(let i=0;i<48;i++){
@@ -41,6 +52,7 @@ function exercisePage(){
       }
       if(!weather.fields[n]?.near&&c.getImageData(0,380,832,88).data.some(Boolean))throw Error('Indoor rain '+n);
       if(dry[n]&&c.getImageData(...dry[n]).data.some(Boolean))throw Error('Rain on prop '+n)
+      if(n===1&&c.getImageData(595,154,215,164).data.some(Boolean))throw Error('Rain inside market lockers')
     }
     const mask=bitmap('weather');
     if(mask.naturalWidth!==4*weather.W||mask.naturalHeight!==4*weather.H)throw Error('Weather mask dimensions');
@@ -52,6 +64,27 @@ function exercisePage(){
       c.drawImage(plate(n),0,0);
       if(before-c.getImageData(x,y,1,1).data[1]<40)throw Error('Baked weather '+n)
     }
+  }
+  function checkOffice(){
+    const bg=plate(0),{reduced,rain}=settings;
+    settings.reduced=false;
+    const snapshot=t=>{
+      ctx.drawImage(bg,0,0,832,468);
+      stageLayers(0,t,bg);looseObjects(0);
+      return [[85,112,50,50],[456,172,75,32]].map(rect=>ctx.getImageData(...rect).data)
+    };
+    const base=snapshot(0);
+    for(let i=1;i<=16;i++){
+      const current=snapshot(i*.25);
+      for(const [k,name] of ['Pinned clue','Desk lamp'].entries()){
+        if(current[k].some((v,j)=>v!==base[k][j]))throw Error(name+' moved or flashed')
+      }
+    }
+    for(const [enabled,reduce,expected] of [[true,false,true],[false,false,false],[true,true,false]]){
+      settings.rain=enabled;settings.reduced=reduce;
+      if(showWeather()!==expected)throw Error('Weather settings')
+    }
+    settings.reduced=reduced;settings.rain=rain
   }
   function checkLayers(){
     const el=document.createElement('canvas');el.width=832;el.height=466;
@@ -95,6 +128,7 @@ function exercisePage(){
       checkWeather();checkLayers();
       click('settings');document.querySelector('[data-setting="instant"]').click();click('close');
       click('new');requireVisible('.portrait');click('advance');click('advance');
+      checkOffice();
       click('scan');requireVisible('.tag');click('spot:phone');
       for(let i=0;i<3;i++)click('advance');
       click('answer:hired');click('advance');click('advance');

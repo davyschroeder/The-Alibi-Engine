@@ -70,7 +70,7 @@ function drawLogo(){
   c.clearRect(0,87,212,1);c.clearRect(0,45,212,1);
   c.fillStyle='#ff4837';for(const [x,y,w] of [[0,102,18],[21,102,6],[62,102,14],[172,102,23],[188,105,19],[38,100,36],[160,104,4],[114,101,17]])c.fillRect(x,y,w,1);
 }
-// Normalized light positions, color, radius, and pulse rate for each room.
+// Normalized light positions, color and radius for each room.
 const lightRig=[
  [[16,11,'ff9c27',96],[42,46,'ff9721',72],[60,39,'b7f034',61],[94,12,'ff2926',98],[52,20,'20caff',139]],
  [[7,24,'ff4012',94],[34,37,'ff4f19',90],[56,36,'46bfff',161],[80,25,'ffae22',80],[93,41,'3ecaff',46]],
@@ -232,7 +232,7 @@ let pace=0;
 function footfall(x,room){
   const wet=wetStreets.has(room);
   sound.play('step',wet?'wet':metalFloor.has(room)?'metal':'dry');
-  if(wet&&!settings.reduced){
+  if(wet&&showWeather()){
     ripples.push({x,y:floorAt(room,x),start:elapsed});
     if(ripples.length>4)ripples.shift()
   }
@@ -533,7 +533,6 @@ function detailsInMotion(room,t){
     }
   }
 }
-const motes=Array.from({length:48},(_,i)=>[Math.random(),Math.random(),(i%8+3)/10]);
 // Eyelid and lip coordinates in the 145px dialogue portraits. Len is smiling
 // with his eyes shut already. The Engine and the clerk have no organic face.
 const expression=[
@@ -642,12 +641,12 @@ function drawFrame(ms){
   ctx.globalCompositeOperation='lighter';
   for(const [i,[x,y,col,r]] of lightRig[room].entries()){
     if(room===22&&i===0&&!f('powered'))continue;
-    const flicker= Math.sin((i+1)*1.61*t+room)*.064 + Math.sin(6.7*t+i)*.026;
-    const flash=(i===0&&Math.sin(t*2.1)>.978&&Math.sin(39*t)>0);
-    const level=(.24+flicker)*(flash?.3:1);
+    // Fixtures are steady. Flames, live displays and status lights have
+    // individual effects in practicals(), devices() and streetLife().
+    const level=.24;
     halo(x*8.32,y*4.68,col,r,level);
     if(![12,17,22,23].includes(room))halo(x*8.32,409,col,r*.61,level*.36,.22);
-    if(outside||room===6||room===11){
+    if(showWeather()&&outside){
       if(x*8.32<stages[room][1][0][0]-30||x*8.32>stages[room][1].at(-1)[0]+30)continue;
       for(let j=0;j<21;j++){
         const w=Math.sin(j*827+t*2)*17+23;
@@ -658,29 +657,22 @@ function drawFrame(ms){
   }
   if(!settings.reduced){
     detailsInMotion(room,t);
-    if(!outside)for(let i=0;i<48;i++){
-      const [x,y,d]=motes[i];
-      ctx.globalAlpha=.18+.17*Math.sin(t*2+i);
-      ctx.fillStyle=room===7?'#ff7b32':'#ffeebd';
-      ctx.fillRect(Math.floor(x*832+6*Math.sin(t+i)),Math.floor(((y+1-t*d*.029%1)%1)*406),d>1?2:1,1);
-    }
-    ctx.globalAlpha=1;
     if(showWeather()&&[0,1,3,10,22].includes(room)){
       const flash=stormPulse(t);
       if(flash)halo(436,58,'88baff',470,flash*.25)
     }
   }
-  devices(room,t);practicals(room,t);looseObjects(room,t);
+  devices(room,t);practicals(room,t);looseObjects(room);
   for(const [id,,x,y] of areas[room]){
     if(!state.chat&&(hover===id||tracking===id||isLead(id)||showScan)){
       const hot=hover===id||tracking===id;
       const person=speakers[room]&&Math.abs(speakers[room][1]-x*8.32)<39||id==='voss';
       halo(x*8.32,y*4.68+(person?33:0),hot?'73eeff':'ffab42',person?31:hot?65:41,
-        (person?.14:hot?.41:.21)+.065*Math.sin(4*t))
+        person?.14:hot?.41:.21)
     }
   }
   ctx.globalCompositeOperation='source-over';actor(t,room);
-  if(!settings.reduced&&ripples.length)footWater(t);
+  if(showWeather()&&ripples.length)footWater(t);
   drawForeground(room,bg);deskLights(room,t);
   if(showWeather()&&outside)weather.paint(ctx,room,t,true);
   takeAnimation(t)
