@@ -12,7 +12,7 @@ function element(id){
 const saves=new Map();
 const sandbox={console,assert,Image:class {},window:{addEventListener:noop},document:{addEventListener:noop,querySelector:element,querySelectorAll:()=>[]},matchMedia:()=>({matches:false}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v)}};
 const game=vm.createContext(sandbox);
-for(const file of ['audio','weather','art','case','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
+for(const file of ['audio','weather','layers','art','case','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
 function exercise(){
   settings.instant=true;
   const cmd=a=>{
@@ -140,6 +140,20 @@ function exercise(){
     }
   }
   assert.equal(probes,99);
+  begin(fresh());const frames=new Set();
+  approach(635);let duration=0;
+  while(px!==goal){
+    moveActor(1/60);assert.ok(++duration<180);
+    if(walk)frames.add(walkingFrame(0))
+  }
+  assert.equal(frames.size,24);assert.ok(duration>=125&&duration<=165,'office walk speed');
+  assert.equal(Object.keys(loose).length,12);
+  for(const [id,[flag,x,y]] of Object.entries(loose)){
+    const [n]=spotIndex[id];
+    const [,,cx,cy,w,h]=areas[n].find(a=>a[0]===id);
+    assert.ok(Math.abs(cx-x/8.32)<=w/2&&Math.abs(cy-y/4.66)<=h/2,id+' art outside target');
+    assert.ok(!f(flag))
+  }
   // Interrupt a walk with a new destination. A cancelled action cannot fire on arrival.
   begin(fresh());cmd('spot:exit');moveActor(.08);cmd('spot:wall');
   for(let i=0;i<200;i++)moveActor(1/60);

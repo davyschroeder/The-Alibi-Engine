@@ -1,5 +1,13 @@
 # The Alibi Engine
 
+## Cast, props and movement · 15 December 2026.
+
+- Eleven people now use the body, head and hand layers from assets/layers.webp. Their poses in layers.js respond to conversation. The telephone and satchel also have clean backgrounds. The camera, mechanical arm, barrier, rolling stock, ferry, lamp, hanging objects and vehicles use assets/machinery.webp.
+- Keep placement and pivots in 832 × 466 source coordinates. Draw suspended objects and actors before lighting and Vale. stillScene rebuilds the same layers for photo crops, the map and endings. The Night Market has a new dry plate and no weather correction tile. The first 320 columns stay dry in both rain passes.
+- Vale walks through 24 poses in assets/stride.webp. Run node tools/stride.cjs with sharp and @napi-rs/canvas to regenerate. The two foot contacts are 88 source pixels apart. Walking speed is 0.72 body lengths per second, capped at 217 stage pixels per second. Instant travel and reduced motion remain available.
+- Twelve physical clues share their removal flags with the narrative. Releasing a clue does not respawn the original item. Existing saves use the same schema.
+- The smoke suite checks the stride silhouettes and sole contact, each isolated actor in motion and at rest, the assembled rooms and the market rain boundary. The movement suite checks office traversal time and item alignment.
+
 ## Weather layers · 15 December 2026.
 
 - Strong rain strokes in 14 rooms and on the title are attenuated at render time. The source plates are unchanged. The alpha atlas also isolates the lightning in the signal tower. The original bolt reappears during the storm pulse. Render the foreground and still views from the same corrected plate.

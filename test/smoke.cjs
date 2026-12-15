@@ -21,7 +21,7 @@ function exercisePage(){
     const el=document.createElement('canvas');el.width=832;el.height=468;
     const c=el.getContext('2d',{willReadFrequently:true});
     const dry={
-      0:[452,179,68,39],1:[60,148,91,100],3:[85,284,239,60],4:[34,83,123,238],
+      0:[452,179,68,39],1:[0,0,320,468],3:[85,284,239,60],4:[34,83,123,238],
       8:[333,63,29,39],10:[81,103,143,297],11:[588,280,230,121],12:[255,244,56,16],
       15:[62,157,86,101],16:[381,102,45,9],17:[458,59,6,198],18:[331,133,13,210],
       20:[400,114,42,131],21:[238,93,260,164],22:[61,133,160,103]
@@ -53,7 +53,38 @@ function exercisePage(){
       if(before-c.getImageData(x,y,1,1).data[1]<40)throw Error('Baked weather '+n)
     }
   }
-  const preload=['weather','rain','cast','vale','portraits',...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n));
+  function checkLayers(){
+    const el=document.createElement('canvas');el.width=832;el.height=466;
+    const c=el.getContext('2d',{willReadFrequently:true});
+    const stride=bitmap('stride');
+    if(stride.naturalWidth!==768||stride.naturalHeight!==512)throw Error('Walking atlas');
+    const poses=new Set();
+    for(let i=0;i<24;i++){
+      c.clearRect(0,0,128,128);
+      c.drawImage(stride,i%6*128,Math.floor(i/6)*128,128,128,0,0,128,128);
+      const data=c.getImageData(0,0,128,128).data;
+      if(!data.subarray(122*128*4,124*128*4).some(Boolean))throw Error('No planted boot '+i);
+      let value=5381;for(let j=3;j<data.length;j+=4)value=Math.imul(value,33)^data[j];
+      poses.add(value)
+    }
+    if(poses.size!==24)throw Error('Duplicate stride');
+    const motion=settings.reduced;settings.reduced=false;
+    for(const n of Object.keys(bones).map(Number)){
+      const sample=(t,still)=>{
+        c.clearRect(0,0,832,466);company(c,n,t,still);
+        return new Uint32Array(c.getImageData(0,0,832,466).data.buffer)
+      };
+      const a=sample(.15,false),b=sample(1.55,false),u=sample(1,true),v=sample(6,true);
+      if(!a.some((p,i)=>p!==b[i]))throw Error('No performance '+n);
+      if(!u.some(Boolean)||u.some((p,i)=>p!==v[i]))throw Error('Still frame '+n)
+    }
+    settings.reduced=motion;resetLayers();
+    for(let n=0;n<24;n++){
+      const scene=stillScene(n,plate(n));
+      if(!scene.width)throw Error('Missing still '+n)
+    }
+  }
+  const preload=['weather','rain','cast','vale','layers','stride','machinery','portraits',...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n));
   for(const image of preload){image.hidden=true;document.body.appendChild(image)}
   const check=()=>{
     try{
@@ -61,7 +92,7 @@ function exercisePage(){
       if(dims.width<800||dims.height<400)throw Error('Stage geometry '+dims.width+'x'+dims.height);
       requireVisible('.logo');
       if(preload.some(image=>!image.complete||!image.naturalWidth))throw Error('Missing artwork');
-      checkWeather();
+      checkWeather();checkLayers();
       click('settings');document.querySelector('[data-setting="instant"]').click();click('close');
       click('new');requireVisible('.portrait');click('advance');click('advance');
       click('scan');requireVisible('.tag');click('spot:phone');
@@ -97,7 +128,7 @@ try{
     '--autoplay-policy=no-user-gesture-required','--dump-dom',pathToFileURL(file).href
   ],{encoding:'utf8',timeout:45000,maxBuffer:16000000,stdio:['ignore','pipe','pipe']});
   if(!/<body[^>]*>\s*BROWSER_PASS/.test(out))throw Error(out.match(/<body[^>]*>\s*BROWSER_FAILURE[^<]*/)?.[0]||'Incomplete run. '+out.slice(out.indexOf('<body'),out.indexOf('<body')+410)+' … '+out.slice(-300));
-  console.log('PASS offline Chrome, all assets, rain masks and animation, first case, map, inventory, two puzzles, deduction, save and resume.');
+  console.log('PASS offline Chrome, all assets, 24 stride poses, live and still cast, rain masks and animation, first case, map, inventory, two puzzles, deduction, save and resume.');
 }finally{
   fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
 }

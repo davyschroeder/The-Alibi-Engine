@@ -14,7 +14,7 @@ const area=W*H;
 function sample(data,coverage,room){
   const light=new Float32Array(area),ridge=new Float32Array(area),weight=new Uint8Array(area);
   const title=room==='rain',angled=[20,21,22].includes(room);
-  const threshold=title?6:room===1?10:room===3?9:7;
+  const threshold=title?6:room===3?9:7;
   for(let i=0;i<area;i++){
     const [r,g,b]=[data[i*4],data[i*4+1],data[i*4+2]];
     light[i]=.25*r+.45*g+.30*b
@@ -30,7 +30,6 @@ function sample(data,coverage,room){
       if(r>b+4||g>b)continue
     }else if(r>b+22||g>b+32||r>g+(room===3?57:38))continue;
     if(room===15&&x<166&&y>128&&y<267)continue;
-    if(room===1&&x<150&&y>152&&y<270)continue;
     if(room===3&&x<327&&y>279&&y<349)continue;
     if(room===9&&((x-645)**2/86**2+(y-134)**2/115**2)<1)continue;
     const a=Math.min(light[i-2],light[i-1]),z=Math.min(light[i+2],light[i+1]);

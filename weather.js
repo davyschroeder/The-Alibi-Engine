@@ -11,9 +11,9 @@ const weather=(()=>{
         rect(302,187,386,218),rect(244,195,275,218),rect(397,207,415,218),
         [451,219,451,177,461,171,514,171,534,190,523,219],
         [544,109,586,117,612,88,646,84,646,217,585,217,593,168,545,137]]},
-    1:{sky:[[32,0,782,0,528,133,586,133,586,311,722,383,832,401,832,466,155,466,308,281,308,236,362,202,313,139]],
-      cover:[[474,193,500,181,530,195,504,198,504,254,481,254,479,196]],
-      near:[[313,155,543,155,583,316,832,401,832,466,0,466,0,296,300,258]],wind:.055},
+    // The noodle counter and its stools are under the striped canopy.
+    1:{sky:[[323,0,635,0,526,137,525,170,563,197,560,253,532,257,535,306,579,325,738,407,832,434,832,466,322,466,322,271,388,237,390,185,323,147]],
+      near:[[329,118,523,118,571,239,534,253,535,308,586,329,790,424,832,427,832,466,323,466]],wind:.055},
     3:{sky:[rect(0,87,20,245),rect(68,138,303,246),[318,61,721,61,721,306,342,306,342,274,318,274],rect(774,52,832,162)],
       cover:[rect(245,136,260,246),rect(88,136,107,246),rect(358,60,452,75),rect(630,60,722,75)],
       near:[[320,56,721,56,721,387,342,387,342,276,320,276]],wind:.04},
@@ -69,7 +69,7 @@ const weather=(()=>{
     // Intersect cut-outs separately so two crossing bars stay opaque.
     if(!near&&field.cover)for(const shape of field.cover){trace(c,[all,shape]);c.clip('evenodd')}
   }
-  const tiles=[0,1,3,4,8,9,11,15,16,17,18,20,21,22,"rain"];
+  const tiles=[0,3,4,8,9,11,15,16,17,18,20,21,22,"rain"];
   // Composite once at source resolution. The second buffer is reserved for
   // thumbnails, so opening the map never evicts or alters the active view.
   // No readback of local files, so file:// works too.

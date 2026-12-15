@@ -88,7 +88,12 @@ const countSide=()=>side.filter(q=>f(q[0])).length;
 const actNo=()=>f('verdict')?5:knows('original')?4:f('truth')?3:f('locker')?2:1;
 const chapters=['','Death on paper','The borrowed night','Below the tide','A better witness','The red ring'];
 const clocks=['','00:43','01:16','02:37','04:05','05:52'];
-function set(...keys){keys.forEach(k=>state.flags[k]=true)}
+function set(...keys){
+  for(const key of keys){
+    if(!state.flags[key])liftObject(key);
+    state.flags[key]=true
+  }
+}
 function award(...keys){for(const k of keys)if(!got(k)){state.bag.push(k);announce.push(items[k][0])}}
 function drop(...keys){state.bag=state.bag.filter(k=>!keys.includes(k));selected=''}
 function find(...keys){for(const k of keys)if(!knows(k)){state.proof.push(k);announce.push(evidence[k][0]);state.newProof=true}}

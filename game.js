@@ -385,15 +385,15 @@ const exhibits={
 const snapshot=k=>'<canvas data-exhibit="'+k+'" width="144" height="96" aria-hidden="true"></canvas>';
 const mapPhotos=new Map();
 function paintPhotos(){
-  const mask=bitmap('weather');
+  const mask=bitmap('weather'),layers=bitmap('layers'),rig=bitmap('machinery');
   for(const canvas of stage.querySelectorAll('canvas[data-room],[data-exhibit]')){
     const exhibit=exhibits[canvas.dataset.exhibit];
     const n=exhibit?exhibit[0]:Number(canvas.dataset.room),im=bitmap(n);
     const draw=()=>{
-      if(!canvas.isConnected||!im.complete||!im.naturalWidth||!mask.complete)return;
+      if(!canvas.isConnected||!im.complete||!im.naturalWidth||!mask.complete||!layers.complete||!rig.complete)return;
       const c=canvas.getContext('2d');
       if(!exhibit&&mapPhotos.has(n)){c.drawImage(mapPhotos.get(n),0,0);return}
-      const scene=weather.separate(n,im,mask,true);
+      const scene=stillScene(n,weather.separate(n,im,mask,true));
       if(!exhibit){
         c.drawImage(scene,0,0,canvas.width,canvas.height);
         const copy=document.createElement('canvas');
@@ -404,6 +404,8 @@ function paintPhotos(){
       c.imageSmoothingEnabled=false;
       c.drawImage(scene,Math.max(0,Math.min(im.naturalWidth-w,x-w/2)),y-w/3,w,w*2/3,0,0,144,96)
     };
+    if(!rig.complete)rig.addEventListener('load',draw,{once:true});
+    if(!layers.complete)layers.addEventListener('load',draw,{once:true});
     if(!im.complete)im.addEventListener('load',draw,{once:true});
     if(!mask.complete){
       mask.addEventListener('load',draw,{once:true});
