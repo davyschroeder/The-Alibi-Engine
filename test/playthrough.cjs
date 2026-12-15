@@ -12,7 +12,7 @@ function element(id){
 const saves=new Map();
 const sandbox={console,assert,Image:class {},window:{addEventListener:noop},document:{addEventListener:noop,querySelector:element,querySelectorAll:()=>[]},matchMedia:()=>({matches:false}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v)}};
 const game=vm.createContext(sandbox);
-for(const file of ['audio','art','case','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
+for(const file of ['audio','weather','art','case','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
 function exercise(){
   settings.instant=true;
   const cmd=a=>{

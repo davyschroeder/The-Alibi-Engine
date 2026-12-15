@@ -12,7 +12,7 @@ function saveAs(key,value){
   try{localStorage.setItem(prefix+key,JSON.stringify(value));sessionOnly.delete(key);return true}
   catch{sessionOnly.add(key);return false}
 }
-const settings={music:48,fx:55,instant:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,large:false,markers:true,muted:false,...read('settings',{})};
+const settings={music:48,fx:55,rain:true,instant:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,large:false,markers:true,muted:false,...read('settings',{})};
 function fresh(){return {flags:{},seen:{},drafts:{},proof:[],bag:[],room:0,opened:[0],visited:[0],chat:null,newMap:false,newProof:false,history:[],end:''}}
 let state=fresh(),titleMode=true,showScan=false,selected='',modal='',menuIndex=0,announce=[],timer,bookTab='leads',deduction=-1,pair=[],minigame=null,back='',canStore=true;
 const icons={
@@ -219,7 +219,7 @@ function openPanel(key){
       tip(steps()[0][1])+`<div class="split">${[['close','Resume'],['slots','Save & load'],['settings','Settings'],['help','How to play'],['full','Fullscreen'],['title','Main menu']].map(([k,t],i)=>btn(k,t,'action'+(i?'':' primary'))).join('')}</div><div class="line"></div>${msg(canStore?'Progress saved automatically on this device.':'Storage unavailable. Saves last only in this tab.','note')}`,'small');break;
   case 'settings':
     panel(key,'Settings','The Alibi Engine',
-      [['music','Music'],['fx','Rain & sound effects'],['muted','Mute all audio'],['markers','Highlight active leads'],['instant','Instant interaction'],['reduced','Reduce motion'],['large','Larger dialogue']].map(([k,t],i)=>`<label class="setting">${t}<input aria-label="${t}" data-setting="${k}" ${i<2?'type="range" min="0" max="100" value="'+settings[k]+'"':'type="checkbox" '+(settings[k]?'checked':'')}></label>`).join('')+actions(btn('full','Fullscreen')+btn('help','How to play')+btn('close','Done','action primary')),'small',parent);break;
+      [['music','Music'],['fx','Rain & sound effects'],['muted','Mute all audio'],['markers','Highlight active leads'],['instant','Instant interaction'],['rain','Rain & lightning visuals'],['reduced','Reduce motion'],['large','Larger dialogue']].map(([k,t],i)=>`<label class="setting">${t}<input aria-label="${t}" data-setting="${k}" ${i<2?'type="range" min="0" max="100" value="'+settings[k]+'"':'type="checkbox" '+(settings[k]?'checked':'')}></label>`).join('')+actions(btn('full','Fullscreen')+btn('help','How to play')+btn('close','Done','action primary')),'small',parent);break;
   case 'credits':
     panel(key,'The Alibi Engine','Credits',
     msg('An original detective adventure for Davy.')+msg('Story, code, interface and procedural score by ChatGPT. Environments, sprite art and portraits created with OpenAI image generation. The detective uses a six-frame sprite sheet. Lettering and lighting are drawn in code.')+
@@ -247,7 +247,7 @@ function openPanel(key){
     const tiles=rooms.map(i=>{
       const here=state.room===i;
       const flag=here?'HERE':targets.includes(i)&&settings.markers?'LEAD':!state.visited.includes(i)?'NEW':'';
-      return btn('go:'+i,`<img class="thumb" src="${src(i)}" alt="">${flag?'<span class="flag">'+flag+'</span>':''}<div class="label">${places[i]}</div>`,'place'+(here?' here':''))
+      return btn('go:'+i,`<canvas class="thumb" width="208" height="117" data-room="${i}" aria-hidden="true"></canvas>${flag?'<span class="flag">'+flag+'</span>':''}<div class="label">${places[i]}</div>`,'place'+(here?' here':''))
     }).join('');
     const layout=rooms.length<=6?' first':rooms.length<=12?' district':rooms.length<=20?' city':'';
     panel(key,'Vesper City','Transit map  /  '+rooms.length+' of 24 open  ·  '+state.visited.length+' visited',`<div class="mapgrid${layout}">${tiles}</div>`+actions(btn('book','Casebook')+msg(steps()[0][1],'note')),'wide');break}
@@ -383,14 +383,33 @@ const exhibits={
   city:[12,263,225,249],consent:[13,415,160,287]
 };
 const snapshot=k=>'<canvas data-exhibit="'+k+'" width="144" height="96" aria-hidden="true"></canvas>';
+const mapPhotos=new Map();
 function paintPhotos(){
-  for(const canvas of stage.querySelectorAll('[data-exhibit]')){
-    const [n,x,y,w]=exhibits[canvas.dataset.exhibit],im=bitmap(n);
+  const mask=bitmap('weather');
+  for(const canvas of stage.querySelectorAll('canvas[data-room],[data-exhibit]')){
+    const exhibit=exhibits[canvas.dataset.exhibit];
+    const n=exhibit?exhibit[0]:Number(canvas.dataset.room),im=bitmap(n);
     const draw=()=>{
-      const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
-      c.drawImage(im,Math.max(0,Math.min(im.naturalWidth-w,x-w/2)),y-w/3,w,w*2/3,0,0,144,96)
+      if(!canvas.isConnected||!im.complete||!im.naturalWidth||!mask.complete)return;
+      const c=canvas.getContext('2d');
+      if(!exhibit&&mapPhotos.has(n)){c.drawImage(mapPhotos.get(n),0,0);return}
+      const scene=weather.separate(n,im,mask,true);
+      if(!exhibit){
+        c.drawImage(scene,0,0,canvas.width,canvas.height);
+        const copy=document.createElement('canvas');
+        copy.width=canvas.width;copy.height=canvas.height;
+        copy.getContext('2d').drawImage(canvas,0,0);mapPhotos.set(n,copy);return
+      }
+      const [,x,y,w]=exhibit;
+      c.imageSmoothingEnabled=false;
+      c.drawImage(scene,Math.max(0,Math.min(im.naturalWidth-w,x-w/2)),y-w/3,w,w*2/3,0,0,144,96)
     };
-    if(im.naturalWidth)draw();else im.addEventListener('load',draw,{once:true})
+    if(!im.complete)im.addEventListener('load',draw,{once:true});
+    if(!mask.complete){
+      mask.addEventListener('load',draw,{once:true});
+      mask.addEventListener('error',draw,{once:true})
+    }
+    draw()
   }
 }
 function stringPair(keys,removable=false){

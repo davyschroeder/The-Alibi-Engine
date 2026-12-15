@@ -8,7 +8,7 @@ Vesper City, 2187. A dead engineer hires private investigator Silas Vale. By daw
 
 Download the repository with **Code → Download ZIP**, extract it, then open **index.html** in a modern browser. No installation, build, server or network connection is required. Keep the scripts and assets beside the HTML file.
 
-The game is in English. A mouse, touchscreen or keyboard works. For phones, turn the screen sideways. Audio starts after the first interaction.
+The game is in English. A mouse, touchscreen or keyboard works. For phones, turn the screen sideways. Audio starts after the first interaction. Turn off **Rain & lightning visuals** in Settings to keep other animations running. Reduce motion also hides the weather. The effects volume controls the sound separately.
 
 ![The investigator and the red ring](assets/rain.webp)
 

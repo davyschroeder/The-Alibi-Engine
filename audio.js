@@ -36,7 +36,8 @@ const sound = (() => {
   function mix(){
     if(!ac)return;
     const t=ac.currentTime,quiet=settings.muted||document.hidden;
-    for(const [bus,v] of [[music,settings.music/100],[fx,settings.fx/100],[rain,(place<0||[1,3,9,10,15].includes(place)?.42:[0,4,8,12,17,18,22].includes(place)?.11:.025)*settings.fx/100]]){
+    const field=weather.fields[place],level=place<0||field?.near ? .42 : field ? .11 : .025;
+    for(const [bus,v] of [[music,settings.music/100],[fx,settings.fx/100],[rain,level*settings.fx/100]]){
       bus.gain.setTargetAtTime(quiet?0:v,t,.12)
     }
   }

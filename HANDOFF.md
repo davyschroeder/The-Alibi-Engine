@@ -1,5 +1,12 @@
 # The Alibi Engine
 
+## Weather layers · 15 December 2026.
+
+- Strong rain strokes in 14 rooms and on the title are attenuated at render time. The source plates are unchanged. The alpha atlas also isolates the lightning in the signal tower. The original bolt reappears during the storm pulse. Render the foreground and still views from the same corrected plate.
+- Keep window geometry in weather.js in 832 × 466 source coordinates. Draw the distant pass before the detective. Only exposed exteriors get a second pass in front. Rain and lightning respect both the weather toggle and Reduce motion. Sound is independent.
+- The active view and the thumbnail staging area have separate reusable canvas buffers. A call to weather.separate reuses one of these, so copy its output before requesting another still. The runtime works from local files without reading pixels.
+- If the artwork or masks change, regenerate assets/weather.webp using node tools/weather.cjs. The generator alone requires @napi-rs/canvas 0.1.100 and sharp 0.35.6. Inspect illuminated signs, windows and puddles at native scale with weather disabled. The Chrome smoke test checks motion, selected dry areas and the mask in the office and tower.
+
 ## Three playtest passes · 15 December 2026.
 
 - **Animation and scene continuity.** The actor accelerates into a walk and brakes at a mark. Step timing, water rings and material sounds follow foot contact. World-space eyes and mouths are small pixel overlays anchored to eleven painted people. The video call uses the active portrait. NPC bodies remain painted. Room devices change with story flags, including Locker 09, the clinic trace and the vault. Keep device overlays behind the actor and splash effects below foreground masks.

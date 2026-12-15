@@ -38,6 +38,10 @@ async function test(browser,phone){
     await shot('menu');
     await press('mute');await page.reload();await press('settings');
     assert.ok(await page.locator('[data-setting=muted]').isChecked());await press('close');await press('mute');
+    await press('settings');
+    const rain=page.locator('[data-setting=rain]');
+    await rain.uncheck();await press('close');await page.reload();await press('settings');
+    assert.equal(await rain.isChecked(),false);await rain.check();await press('close');
     await press('new');await shot('intro');await skip();await press('scan');await shot('office');
     await press('spot:phone');await skip();await shot('call');
     if(!phone){

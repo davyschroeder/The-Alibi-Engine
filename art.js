@@ -8,7 +8,7 @@ function bitmap(id){
   if(!assets[id]){const im=new Image();im.src=src(id);assets[id]=im}
   return assets[id]
 }
-for(const id of ['rain',0,'portraits','cast','vale'])bitmap(id);
+for(const id of ['weather','rain',0,'portraits','cast','vale'])bitmap(id);
 const alphabet={
  A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',G:'0f10101711110f',
  H:'1111111f111111',I:'1f04040404041f',J:'0101010111110e',K:'11121418141211',L:'1010101010101f',M:'111b1515111111',N:'11191915131311',
@@ -89,18 +89,28 @@ const lightRig=[
  [[10,36,'ff3118',68],[49,8,'ff9f36',133],[91,69,'4aff9a',42]],[[17,40,'08ffdb',123],[80,55,'ff9427',123]],
  [[17,44,'24ff4c',137],[70,12,'5eaaff',144],[84,51,'ffad26',83]],[[22,45,'ff9523',88],[71,57,'ffac29',113]]
 ];
-// Separate panes, leaving mullions, walls, equipment and interior floors dry.
-const rains={
-  0:[[.29,.17,.12,.27],[.43,.08,.19,.28],[.64,.15,.087,.17]],
-  1:[[.335,.14,.338,.58],[.28,.6,.48,.4]],
-  3:[[.29,0,.60,.59],[0,.59,1,.41]],
-  4:[[.343,.176,.395,.30]],8:[[.427,.16,.215,.30]],
-  12:[[.328,.197,.384,.18],[.461,.377,.235,.21]],
-  15:[[.276,0,.44,.49],[.276,.49,.5,.5]],
-  17:[[.44,.125,.23,.33]],
-  18:[[.37,.157,.194,.44],[.586,.095,.229,.29]],
-  22:[[.267,.101,.485,.26],[.758,.108,.223,.181]]
-};
+// Keep a single active background between frames. The original bitmap stays
+// available for lightning, map thumbnails and the source of the next scene.
+let activePlate;
+function plate(id){
+  const image=bitmap(id),mask=bitmap('weather');
+  if(!image.complete||!image.naturalWidth||!mask.complete)return null;
+  if(activePlate?.id!==id)activePlate={id,view:weather.separate(id,image,mask)};
+  return activePlate.view
+}
+function showWeather(){return settings.rain&&!settings.reduced}
+function stormPulse(t){
+  const age=t%19-15;
+  return age<=0||age>=.39?0:Math.sin(age*Math.PI/.39)
+}
+function bolt(t){
+  const flash=stormPulse(t);if(!flash)return;
+  // Reveal the original bolt only in its own pane, behind the new drops.
+  ctx.save();ctx.globalAlpha=flash;
+  ctx.scale(1,468/466);
+  ctx.drawImage(bitmap(22),416,53,98,61,416,53,98,61);
+  ctx.restore()
+}
 const lights=new Map();
 function halo(x,y,col,r,a,ratio=1){
   if(!lights.has(col)){
@@ -534,17 +544,7 @@ function detailsInMotion(room,t){
   }
 }
 const pickups={wall:'birdA',wash:'letter',bag:'coil',vial:'vial',seat:'ribbon',bloom:'sample',coat:'watch',craneB:'birdB',reel:'spool',craneC:'birdC',medkit:'fuse',drawers:'plate'};
-const motes=Array.from({length:400},(_,i)=>[Math.random(),Math.random(),(i%8+3)/10]);
-function rain(t,box,amount,first=0){
-  const [x,y,w,h]=box;
-  ctx.save();ctx.beginPath();ctx.rect(x*832,y*468,w*832,h*468);ctx.clip();
-  ctx.fillStyle='#b8d2ff';
-  for(let i=0;i<amount;i++){
-    const [a,b,d]=motes[(first+i)%motes.length],yy=((b+t*d*1.1)%1),xx=(a-yy*.077+1)%1;
-    ctx.globalAlpha=.07+d*.24;ctx.fillRect(Math.floor((x+w*xx)*832),Math.floor((y+h*yy)*468),1,Math.floor(10*d));
-  }
-  ctx.restore()
-}
+const motes=Array.from({length:48},(_,i)=>[Math.random(),Math.random(),(i%8+3)/10]);
 // Eyelid and lip coordinates in the 145px dialogue portraits. Len is smiling
 // with his eyes shut already. The Engine and the clerk have no organic face.
 const expression=[
@@ -623,31 +623,31 @@ function drawFrame(ms){
   if(!titleMode&&!paused){moveActor(dt);animateFace(elapsed)}
   const t=elapsed,room=titleMode?-1:state.room;
   if(!titleMode&&state.end){
-    const place=({air:12,dark:7,pact:0,chorus:9})[state.end],finale=bitmap(place);
-    if(!finale.naturalWidth)return;
+    const place=({air:12,dark:7,pact:0,chorus:9})[state.end],finale=plate(place);
+    if(!finale)return;
     ctx.save();ctx.filter=state.end==='dark'?'grayscale(100%) brightness(54%)':'none';
     ctx.drawImage(finale,0,0,832,468);ctx.filter='none';
     ctx.globalCompositeOperation='lighter';
     if(state.end==='dark')halo(432,124,'5b8caf',185,.17);
     else halo(646,91,state.end==='air'?'ab66fa':'ff9856',305,.21+.035*Math.sin(t*.85));
-    ctx.restore();if(place===9&&!settings.reduced)rain(t,[0,0,1,1],92);
+    ctx.restore();if(showWeather())weather.paint(ctx,place,t);
     return
   }
-  let bg=bitmap(titleMode?'rain':room);
-  if(!bg.naturalWidth){ctx.fillStyle='#080916';ctx.fillRect(0,0,832,468);return}
+  const bg=plate(titleMode?'rain':room);
+  if(!bg){ctx.fillStyle='#080916';ctx.fillRect(0,0,832,468);return}
   ctx.drawImage(bg,0,0,832,468);
   if(room<0){
     ctx.globalCompositeOperation='lighter';
     halo(555,132,'ff291e',180,.17+Math.sin(t*1.8)*.055);
     halo(676,120,'2fb3ff',10,.49+.22*Math.sin(t*2.9));
     halo(415,112,'ff3123',51,.15+.09*Math.sin(t*2));ctx.globalCompositeOperation='source-over';
-    if(!settings.reduced)rain(t,[0,0,1,1],220);
+    if(showWeather())weather.paint(ctx,'rain',t);
     return
   }
-  const outside=[1,3,9,10,15].includes(room);
-  if(!settings.reduced){
-    if(rains[room])rains[room].forEach((box,i)=>rain(t,box,Math.ceil(box[2]*box[3]*390),i*125));
-    else if(outside)rain(t,[0,0,1,1],262)
+  const outside=!!weather.fields[room]?.near;
+  if(showWeather()){
+    if(room===22)bolt(t);
+    weather.paint(ctx,room,t)
   }
   ctx.globalCompositeOperation='lighter';
   for(const [i,[x,y,col,r]] of lightRig[room].entries()){
@@ -668,16 +668,16 @@ function drawFrame(ms){
   }
   if(!settings.reduced){
     detailsInMotion(room,t);
-    for(let i=0;i<48;i++){
+    if(!outside)for(let i=0;i<48;i++){
       const [x,y,d]=motes[i];
       ctx.globalAlpha=.18+.17*Math.sin(t*2+i);
       ctx.fillStyle=room===7?'#ff7b32':'#ffeebd';
       ctx.fillRect(Math.floor(x*832+6*Math.sin(t+i)),Math.floor(((y+1-t*d*.029%1)%1)*406),d>1?2:1,1);
     }
     ctx.globalAlpha=1;
-    if(room===1||room===10||room===22||room===3||room===0){
-      const storm=t%19;
-      if(storm>15&&storm<15.39)halo(436,58,'88baff',470,Math.sin((storm-15)*8)*.25);
+    if(showWeather()&&[0,1,3,10,22].includes(room)){
+      const flash=stormPulse(t);
+      if(flash)halo(436,58,'88baff',470,flash*.25)
     }
   }
   devices(room,t);practicals(room,t);
@@ -696,5 +696,5 @@ function drawFrame(ms){
   ctx.globalCompositeOperation='source-over';actor(t,room);
   if(!settings.reduced&&ripples.length)footWater(t);
   drawForeground(room,bg);deskLights(room,t);
-  if(!settings.reduced&&outside)rain(t,[0,0,1,1],56,300)
+  if(showWeather()&&outside)weather.paint(ctx,room,t,true)
 }
