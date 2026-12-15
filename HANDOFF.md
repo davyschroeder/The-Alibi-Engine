@@ -1,5 +1,11 @@
 # The Alibi Engine
 
+## Inventory and movement · 15 December 2026.
+
+- The bag opens a list of carried objects. I, right-click on a slot and Inspect beside the quick bar lead to the same view. The inspected item and the held item are independent. Zoom and Notes stay local to the current view. Every item in case.js needs an illustration and observation in inspection.js.
+- gait.js resolves the distance into whole steps, keeping a boot on the ground through the heel and toe pivots. The last trailing foot comes to rest beside the planted one. art.js drives the character, reflection, sounds and rain ripples by the same distance. The canvas is shared and does not read pixels, so offline play still works. The baked stride sheet and generator have been retired.
+- test/playthrough.cjs checks short walks, pivots, retargeting at four frame rates, all inspections and assembly through the bag. Chrome checks the 21 drawings and samples 48 poses from the walk. The input tests cover zoom, notes, unchanged selection and keyboard shortcuts. The save format is unchanged.
+
 ## Quiet clues and street rain · 15 December 2026.
 
 - Loose items have no idle movement, halos or periodic glints. The small newsprint bird stays pinned until collected. Scan, intentional focus, lead settings and pickup animations still work. The school mobile moves together in the draught.
@@ -11,7 +17,6 @@
 
 - Eleven people now use the body, head and hand layers from assets/layers.webp. Their poses in layers.js respond to conversation. The telephone and satchel also have clean backgrounds. The camera, mechanical arm, barrier, rolling stock, ferry, lamp, hanging objects and vehicles use assets/machinery.webp.
 - Keep placement and pivots in 832 × 466 source coordinates. Draw suspended objects and actors before lighting and Vale. stillScene rebuilds the same layers for photo crops, the map and endings. The Night Market has a new dry plate and no weather correction tile. The first 320 columns stay dry in both rain passes.
-- Vale walks through 24 poses at three stride lengths in assets/stride.webp. Run node tools/stride.cjs with sharp and @napi-rs/canvas to regenerate. The two foot contacts are 88 source pixels apart. Walking speed is 0.72 body lengths per second, capped at 217 stage pixels per second. Instant travel and reduced motion remain available.
 - Twelve physical clues share their removal flags with the narrative. Releasing a clue does not respawn the original item. Existing saves use the same schema.
 - The smoke suite checks the stride silhouettes and sole contact, each isolated actor in motion and at rest, the assembled rooms and the market rain boundary. The movement suite checks office traversal time and item alignment.
 

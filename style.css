@@ -322,3 +322,50 @@ button.pinned:hover{background:#fff0d6;color:#420c0b}
  .spot:active .dot{display:block}
  .records,.passage,.body{scrollbar-width:none;overscroll-behavior:contain}
 }
+
+/* Inventory keeps the object and its controls in view while the list scrolls. */
+.shade:has(.inventory){animation:none}
+.panel.inventory{height:92%;width:84%}
+.inventory .head{flex-shrink:0}
+.inventory .body{display:grid;grid-template-columns:29% 1fr;gap:1.75cqw;flex:1;overflow:hidden;padding:.18cqw}
+.pocketList,.findings{overflow-y:auto;scrollbar-color:#50617b #111625;scrollbar-width:thin;overscroll-behavior:contain}
+.pocketList{min-height:0;padding:0 .7cqw .25cqw 0;border-right:1px solid var(--line);touch-action:pan-y}
+.pocket{position:relative;width:100%;min-height:5.4cqw;padding:.42cqw .65cqw;margin-bottom:.5cqw;background:#111726;border:1px solid #29334b;color:#d4d8e6;font-weight:bold;font-size:1.24cqw;line-height:1.22}
+.pocket canvas{width:5.5cqw;flex-shrink:0}
+.pocket small{display:block;color:var(--gold);font-size:.92cqw;text-transform:uppercase;letter-spacing:.08em;margin-top:.35cqw}
+.pocket[aria-pressed=true]{color:var(--ice);background:#10242e;border-color:#427d82;box-shadow:inset .26cqw 0 var(--ice)}
+.pocket:hover{border-color:var(--ice)}
+.pocket:focus-visible,.lightbox:focus-visible{outline-offset:-.25cqw}
+.examination{min-width:0;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:1.05cqw}
+.lightbox{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;min-height:0;cursor:zoom-in;border:1px solid #37465b;background:
+  linear-gradient(90deg,#8dafff0a 1px,transparent 1px) center / 2.4cqw 2.4cqw,
+  linear-gradient(#8dafff0a 1px,transparent 1px) center / 2.4cqw 2.4cqw,
+  radial-gradient(ellipse at 50% 55%,#263d4f,#131f30 54%,#0a111f 94%)}
+.lightbox:before,.lightbox:after{content:'';position:absolute;inset:1cqw auto auto 1cqw;width:1.3cqw;height:1.3cqw;border:solid #90cbd080;border-width:1px 0 0 1px}
+.lightbox:after{inset:1cqw 1cqw auto auto;transform:rotate(90deg)}
+.lightbox canvas{height:96%;width:auto;filter:drop-shadow(.4cqw .7cqw .45cqw #010611a6)}
+.lightbox[aria-pressed=true]{cursor:zoom-out;touch-action:none}
+.lightbox[aria-pressed=true] canvas{transform:scale(2)}
+.lensLabel{position:absolute;right:.8cqw;bottom:.7cqw;display:flex;align-items:center;gap:.45cqw;font-size:1.08cqw;font-weight:bold;color:var(--ice);background:#040d1bbb;padding:.4cqw .68cqw;pointer-events:none}
+.findings{height:7.25cqw;touch-action:pan-y}
+.large .findings{height:9.5cqw}
+.findings h3{color:var(--paper);font-size:1.88cqw;letter-spacing:-.04em;margin:0 0 .45cqw}
+.findings p{line-height:1.38;color:#d9dce8}
+.examination .actions{margin:0;align-items:center}
+.examination .actions button:last-child{margin-left:auto}
+.examination .actions [aria-pressed=true]{color:var(--ice);border-color:#527e86}
+.inspectHeld{color:var(--ice);border-color:#437a82}
+@container (max-width:900px){
+ .panel.inventory{width:96%;height:95%;padding:1.45cqw}
+ .inventory .head{margin-bottom:1cqw}
+ .inventory .body{grid-template-columns:28% 1fr;gap:1.3cqw}
+ .pocket{min-height:6.4cqw;font-size:1.62cqw}
+ .pocket canvas{width:6.8cqw}
+ .pocket small{font-size:1.18cqw}
+ .findings{height:10.8cqw}
+ .large .findings{height:12cqw}
+ .findings h3{font-size:2.24cqw}
+ .examination .action{font-size:1.45cqw;letter-spacing:0;padding:0 .8cqw}
+ .lensLabel{font-size:1.5cqw}
+ .lensLabel svg{width:2cqw;height:2cqw}
+}

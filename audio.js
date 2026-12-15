@@ -78,10 +78,11 @@ const sound = (() => {
       case 'fail':tone(44,t,.35,.048,'triangle',fx,.012,-5);break;
       case 'move':tone(41,t,.88,.15,'sine',fx,.11,-16);tone(70,t,.6,.03,'triangle',fx,.15,-13);break;
       case 'step':{
-        tone(num==='metal'?46:37,t,.13,.068,'triangle',fx,.009,-9);
-        if(num==='metal')tone(73,t+.017,.12,.021,'sine',fx,.004,-3);
+        // Soft heel contact followed by the sole, with no heavy bass thump.
+        tone(num==='metal'?48:41,t,.10,.03,'triangle',fx,.014,-4);
+        if(num==='metal')tone(73,t+.036,.09,.009,'sine',fx,.01,-3);
         if(num==='wet'){
-          const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),v=nodeGain(.021,fx);
+          const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),v=nodeGain(.012,fx);
           src.buffer=wind;filter.type='highpass';filter.frequency.value=1300;
           src.connect(filter);filter.connect(v);
           v.gain.exponentialRampToValueAtTime(.0001,t+.14);src.start(t,t%4,.15)

@@ -56,7 +56,25 @@ async function test(browser,phone){
     if(phone)for(const digit of ['0','0','1','7','OK'])await press('play:'+digit);
     else for(const key of ['0','0','3','Backspace','1','7','9','Enter'])await page.keyboard.press(key);
     await skip();await press('book');await shot('leads');await press('tab:jobs');await shot('jobs');
-    await press('close');await press('bag');await shot('bag');await press('close');
+    await press('close');await press('bag');await shot('bag');
+    const label=()=>page.locator('.findings h3').textContent();
+    await press('inspect:stub');assert.equal(await label(),'Rail stub');
+    await press('zoom');assert.equal(await target('zoom').getAttribute('aria-pressed'),'true');
+    await press('notes');assert.match(await page.locator('.findings p').textContent(),/punched ticket/);
+    await shot('inspect');await press('inspect:wafer');
+    assert.equal(await target('zoom').getAttribute('aria-pressed'),'false');
+    await press('hold:wafer');await press('inspect:wafer');await press('inspect:stub');
+    assert.equal(await label(),'Rail stub');
+    const controls=await page.locator('.examination .actions').boundingBox();
+    assert.ok(controls.y+controls.height<=viewport.height&&controls.x+controls.width<=viewport.width);
+    await press('close');assert.equal(await page.locator('.slot.chosen').count(),1);
+    await press('item:wafer');assert.equal(await page.locator('.slot.chosen').count(),0);
+    if(!phone){
+      await target('item:wafer').click({button:'right'});assert.equal(await label(),'Glass wafer');
+      await page.keyboard.press('ArrowDown');assert.equal(await label(),'Rail stub');
+      await page.keyboard.press('Escape');await page.keyboard.press('i');
+      assert.equal(await label(),'Glass wafer');await page.keyboard.press('i')
+    }
     await press('pause');await press('slots');await press('save:1');await press('close');await press('title');await shot('saved-menu');
     await press('load');await press('load:1');await target('item:wafer').waitFor();
     {

@@ -20,6 +20,7 @@ const icons={
   file:'M3 4h7l3 3h8v13H3z M7 11h9 M7 15h6',
   bag:'M3 7h18v13H3z M8 7V4h8v3 M3 12h18 M10 12v2h4v-2',
   scan:'M3 8V3h5 M16 3h5v5 M3 16v5h5 M21 16v5h-5 M2 12h20 M12 7l4 5-4 5-4-5z',
+  lens:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
   gear:'M9 5l1-3h4l1 3 3 1 3 0 1 4-2 2 2 3-2 4-4-1-2 4h-4l-2-4-4 1-2-4 2-3-2-3 2-4 3 1z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   menu:'M3 5h18 M3 12h18 M3 19h18',x:'M5 5l14 14 M19 5L5 19',arrow:'M4 12h15 M13 5l7 7-7 7',
   full:'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',
@@ -140,6 +141,7 @@ function displayHUD(){
     <div id="focus"></div>
     <div class="bottom">${sym('bag','bag','Inspect inventory')}
     <div class="bag">${state.bag.map(k=>btn('item:'+k,itemPic(k),'slot'+(selected===k?' chosen':''),`aria-label="${items[k][0]}" data-tip="${items[k][0]}"`)).join('')}${'<div class="slot empty"></div>'.repeat(Math.max(0,7-state.bag.length))}</div>
+    ${selected?btn('inspect:'+selected,icon('lens')+'Inspect','tool inspectHeld'):''}
     ${btn('scan',icon('scan')+'Scan','tool'+(showScan?' active':''),'aria-pressed="'+showScan+'"')}${sym('hint','hint','Show a hint')}</div>`;
   $('.bag').scrollLeft=oldScroll;
   spots.className=showScan?'reveal':'';
@@ -228,7 +230,7 @@ function openPanel(key){
   case 'help':
     panel(key,'How to play','Field manual',
       msg('Click or tap to walk and investigate. A pulsing gold diamond marks an active lead. Scan reveals every target in the room.')+
-      msg('Select an item, then a target or another item. Open the bag to inspect things. Choose a selected item again to put it away.')+
+      msg('Open the bag with I or right-click an item to inspect it. Tap the picture to zoom. On the bottom bar, select an item and then a target or a second item. Select it again to put it away.')+
       msg('Travel on the map. In the casebook, follow leads, review conversations and link pairs of evidence. Interviews let you present a record to a witness. Time moves with the story. You can always return.')+
       '<div class="line"></div>'+msg('M  Map  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
       msg('Tab through targets. Enter selects. Space advances dialogue. Number keys select replies. F toggles fullscreen.','note')+actions(btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
@@ -252,17 +254,15 @@ function openPanel(key){
     const layout=rooms.length<=6?' first':rooms.length<=12?' district':rooms.length<=20?' city':'';
     panel(key,'Vesper City','Transit map  /  '+rooms.length+' of 24 open  ·  '+state.visited.length+' visited',`<div class="mapgrid${layout}">${tiles}</div>`+actions(btn('book','Casebook')+msg(steps()[0][1],'note')),'wide');break}
   case 'bag':
-    panel(key,'Inventory','Select to use or combine',selected?tip('Using '+items[selected][0]+' · Select a second item to combine.')+inventory():inventory());break;
+    openInventory(selected||state.bag[0]);break;
   case 'hint':
     panel(key,'Next lead','Field notes',steps().map(([k,t,h])=>`<div class="card"><div class="kicker">${info(k)}</div><h3>${t}</h3>${msg(h)}</div>`).join('')+actions(btn('book','Casebook')+btn('map','Map')),'small');break;
   case 'book':state.newProof=false;checkpoint();book();break;
   case 'ending':endingOptions();break
   }
 }
-function inventory(){
-  return state.bag.length?`<div class="split">${state.bag.map(k=>btn('item:'+k,itemPic(k)+'<h3>'+items[k][0]+'</h3>'+msg(items[k][2],'note'),'card pick'+(k===selected?' on':''))).join('')}</div>`:msg('Your pockets are empty. Evidence is stored separately in your casebook.')
-}
 function chooseItem(k){
+  if(!got(k))return;
   modal='';ui.innerHTML='';back='';
   if(selected===k)selected='';
   else if(selected){combine(selected,k);selected=''}
@@ -617,6 +617,10 @@ function command(a){
       checkpoint();
       const saved=saveAs('slot'+v,state);openPanel('slots');
       $('.panel .kicker').textContent=saved?'Saved in slot 0'+v:'Saved for this tab only.';return}
+    case 'inspect':if(got(v))openInventory(v);return;
+    case 'zoom':toggleLens();return;
+    case 'notes':toggleNotes();return;
+    case 'hold':if(got(v)){selected='';chooseItem(v)}return;
     case 'item':chooseItem(v);return;
     case 'probe':leadInterview(v);return;
     case 'present':witnessReply(v,a.split(':')[2]);return;
@@ -659,7 +663,13 @@ stage.addEventListener('input',e=>{
   const k=e.target.dataset.setting;if(!k)return;
   settings[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;applySettings();saveAs('settings',settings)
 });
-stage.addEventListener('contextmenu',e=>{e.preventDefault();if(!titleMode&&!modal){selected='';stopWalk();refresh()}});
+stage.addEventListener('contextmenu',e=>{
+  e.preventDefault();
+  if(titleMode||modal)return;
+  const slot=e.target.closest('.bag button.slot');
+  if(slot){command('inspect:'+slot.dataset.a.split(':')[1]);return}
+  selected='';stopWalk();refresh()
+});
 window.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();
@@ -667,6 +677,12 @@ window.addEventListener('keydown',e=>{
   if(k==='escape'){
     if(modal)dismiss();
     else if(!titleMode){if(tracking||px!==goal){stopWalk();refresh()}else if(selected||showScan){selected='';showScan=false;refresh()}else openPanel('pause')}
+    return
+  }
+  if(modal==='bag'&&state.bag.length&&['arrowleft','arrowup','arrowright','arrowdown'].includes(k)){
+    e.preventDefault();
+    const dir=k==='arrowleft'||k==='arrowup'?-1:1;
+    command('inspect:'+state.bag[(state.bag.indexOf(inspected)+dir+state.bag.length)%state.bag.length]);
     return
   }
   if(modal==='dialog'){

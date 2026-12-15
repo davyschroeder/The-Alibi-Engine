@@ -18,7 +18,8 @@ The game is in English. A mouse, touchscreen or keyboard works. For phones, turn
 
 - Click a person or object to walk over and investigate. Select **Scan** to see interactive areas. The gold pulse marks a lead and can be disabled in Settings.
 - Look closely at the scenery for loose items. They stay still until you pick them up. The glimmer of falling rain and ripples on the street are weather effects.
-- Select an inventory item and then its target, or select two items to combine them. The bag icon opens item descriptions.
+- Open the bag to inspect any carried item. Select a row to see a close-up and Silas’s observation. Tap the picture to zoom and move over the detail. **Notes** shows the original field note. Looking leaves the item in your hand unchanged.
+- Choose **Use item** to hold it. Inspect another to see **Combine with**, or choose two items directly on the bottom bar. Right-click a slot or select it and press **Inspect** for a shortcut.
 - Open **Map** to travel. New destinations appear as you collect evidence. The clock follows the story. You can revisit earlier districts.
 - Open **Casebook → Deduce** to compare records. Choose a question and pin two photographs. Remove either pin to try a different pair. The journal includes your current leads, dialogue history and optional cases.
 - Look under **Casebook → Interviews** for the optional investigation **The fourth visit**. Bring evidence to three witnesses, compare their statements and return to the office terminal. A personal choice changes the epilogue without locking you out of any ending.
@@ -29,6 +30,7 @@ The game is in English. A mouse, touchscreen or keyboard works. For phones, turn
 | Key | Action |
 | --- | --- |
 | M / C / I | Map, casebook or inventory |
+| Arrow keys in inventory | Inspect the previous or next item |
 | S / H | Scan or hint |
 | Esc | Stop walking, go back, deselect or pause |
 | Tab / Enter | Focus and activate controls |

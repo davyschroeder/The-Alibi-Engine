@@ -8,7 +8,7 @@ The current market is a dry, unoccupied redraw of the same neon arcade. The red 
 
 The original characters and working props were traced into transparent sprites. Inpainted empty sets replace the occupied regions of the plates. The edited reference grids retain the original camera, architecture, light and furniture, with people, telephone, satchel, lanterns, lamp, train, ferry, flyers, barrier, camera, selected robot joints, handgrips and paper birds removed from the corresponding cells. The two transparent atlases are layers.webp and machinery.webp. Their cut rectangles and joint positions live in layers.js.
 
-The walk sheet stride.webp is authored by tools/stride.cjs using Vale's existing costume, two-link leg articulation, sole contact, opposite arms and a trailing hem. Vale's resting and reader poses still use vale.webp. The original source descriptions follow.
+Vale’s walk is drawn in gait.js, using the costume from vale.webp, jointed legs, heel and toe pivots, opposite arms and a trailing hem. The resting and reader poses still use vale.webp. Each of the 21 inspection illustrations is drawn on its own 160 × 104 canvas in inspection.js. The inspection view uses the same art for the thumbnail, detail and magnification. The original source descriptions follow.
 
 ## assets/rain.webp
 

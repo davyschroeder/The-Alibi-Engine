@@ -8,7 +8,7 @@ function bitmap(id){
   if(!assets[id]){const im=new Image();im.src=src(id);assets[id]=im}
   return assets[id]
 }
-for(const id of ['weather','rain',0,'portraits','cast','vale','layers','stride','machinery'])bitmap(id);
+for(const id of ['weather','rain',0,'portraits','cast','vale','layers','machinery'])bitmap(id);
 const alphabet={
  A:'0e11111f111111',B:'1e11111e11111e',C:'0f10101010100f',D:'1e11111111111e',E:'1f10101e10101f',F:'1f10101e101010',G:'0f10101711110f',
  H:'1111111f111111',I:'1f04040404041f',J:'0101010111110e',K:'11121418141211',L:'1010101010101f',M:'111b1515111111',N:'11191915131311',
@@ -221,6 +221,7 @@ function approach(x,doNext=null,target=''){
   const dest=reachable(state.room,x),direction=Math.sign(dest-px);
   if(dir!==direction)walk=pace=0;
   if(direction)dir=direction;
+  route=gait.plan(walk+Math.abs(dest-px),stepSize(state.room),walk,walk?route:[0]);
   goal=dest;arrive=doNext;tracking=target;attention='';
   if(settings.instant||settings.reduced||Math.abs(px-goal)<3)land()
 }
@@ -228,7 +229,7 @@ function stopWalk(){goal=px;arrive=null;walk=pace=0;tracking=''}
 const wetStreets=new Set([1,3,6,9,10,11,15]);
 const metalFloor=new Set([7,10,11,15,20,22]);
 const ripples=[];
-let pace=0;
+let pace=0,route=[0];
 function footfall(x,room){
   const wet=wetStreets.has(room);
   sound.play('step',wet?'wet':metalFloor.has(room)?'metal':'dry');
@@ -254,41 +255,42 @@ function footWater(t){
   }
   ctx.restore()
 }
-// The stride sheet is six columns of 128px cells. Two contacts per cycle.
+// Distance drives the joints, the heel contacts, the sound and the ripples.
 const stepSize=n=>heights[n]*88/248;
-function walkingFrame(n){
-  const step=stepSize(n),phase=(18+Math.round(walk*12/step))%24;
-  // Shorten the foot reach and arm swing together near a start or stop.
-  const extent=Math.min(walk,Math.abs(goal-px))/step;
-  return phase+(extent<.093?48:extent<.235?24:0)
-}
 function moveActor(dt){
   if(px===goal)return;
-  const h=heights[state.room],stride=stepSize(state.room),remaining=Math.abs(goal-px);
-  // Brake into a mark. Use distance for animation and sound so a slow frame
-  // never skips a whole boot plant or moves through the destination.
-  const limit=Math.min(217,h*.72);
-  pace=Math.min(limit,pace+dt*870,Math.sqrt(2*960*remaining));
-  const travel=Math.min(remaining,dt*pace);
-  const contact=Math.floor((walk+stride*.5)/stride);
-  px+=Math.sign(goal-px)*travel;walk+=travel;
-  if(Math.floor((walk+stride*.5)/stride)!==contact)footfall(px+dir*Math.min(stride*.5,Math.abs(goal-px)),state.room);
+  const room=state.room,h=heights[room],remaining=Math.abs(goal-px);
+  const s=gait.progress(route,walk),i=Math.floor(s);
+  const length=route[i+1]-route[i];
+  const limit=Math.min(217,h*.71)*Math.min(1,Math.max(.38,length/stepSize(room))**.8);
+  const old=pace;
+  pace=Math.min(limit,pace+dt*790,Math.sqrt(2*820*remaining));
+  const travel=Math.min(remaining,dt*(old+pace)*.5);
+  const origin=px-dir*walk;
+  px+=dir*travel;walk+=travel;
+  const next=gait.progress(route,walk);
+  for(let j=Math.floor(s+.5)+1;j<=next+.5;j++){
+    if(route[j]-route[j-1]<h*.08)continue;
+    const scale=h/248;
+    const heel=gait.mark(route,j,j%2===1,scale)-11*scale;
+    footfall(origin+dir*heel,room)
+  }
   if(Math.abs(goal-px)<.5)land()
 }
 const handHeld=new Set(['chart','grid','radio','pc','chair','lap','mixer','sluice','film','core','tape','hatch']);
 function actor(t,room){
-  const moving=walk>0&&bitmap('stride').naturalWidth>0;
-  const sheet=bitmap(moving?'stride':'vale');
-  if(!sheet.naturalWidth)return;
+  const moving=walk>0,vale=bitmap('vale');
+  if(!vale.naturalWidth)return;
   const x=Math.round(px),y=Math.round(floorAt(room,x));
   const h=Math.round(heights[room]*(1+(y-405)*.0015));
   const person=speakers[room];
   const inPerson=state.chat&&person&&state.chat.lines.some(([id])=>id===person[0]);
   const facing=inPerson?(person[1]>x?1:-1):dir;
   const checking=state.chat?!inPerson&&handHeld.has(attention):showScan||selected;
-  const frame=moving?walkingFrame(room):checking?5:0;
-  const cell=moving?128:256,columns=moving?6:3;
-  const sx=frame%columns*cell,sy=Math.floor(frame/columns)*cell;
+  const sheet=moving?gait.draw(vale,route,walk,h/248):vale;
+  const frame=!moving&&checking?5:0;
+  const cell=moving?128:256;
+  const sx=frame%3*cell,sy=Math.floor(frame/3)*cell;
   const bob=moving?0:Math.round(Math.sin(t*1.82)*.85);
   const w=Math.round(h*256/248),ox=-Math.round(w*(moving||!checking?128:129)/256);
   let nearest=0,color='ff9766',strength=0;
@@ -298,7 +300,7 @@ function actor(t,room){
   }
   ctx.save();ctx.translate(x,y);
   const sprite=()=>ctx.drawImage(sheet,sx,sy,cell,moving?124:frame===5?249:248,ox,-h+bob,w,h-bob);
-  ctx.fillStyle='#070311a8';ctx.beginPath();ctx.ellipse(0,0,w*(walk?.29:.18),5,0,0,7);ctx.fill();
+  ctx.fillStyle='#070311a8';ctx.beginPath();ctx.ellipse(0,0,w*(.18+.09*Math.min(1,Math.min(walk,Math.abs(goal-px))/(h*.16))),5,0,0,7);ctx.fill();
   // Reflections fall straight down on polished surfaces. Dry rooms get contact shadows only.
   if([1,2,3,4,6,7,9,10,11,13,14,15,18,19,20].includes(room)){
     ctx.save();ctx.transform(facing,0,(nearest-x)*.00022,-.56,0,0);
@@ -603,7 +605,9 @@ function startPortrait(canvas,i,atlas){
 }
 function drawFrame(ms){
   requestAnimationFrame(drawFrame);
-  if(ms-lastTick<1000/48)return;
+  // At 60 Hz a 48 fps cutoff drops every other refresh. While travelling
+  // allow a full 60 Hz update, but keep the idle scene's original budget.
+  if(ms-lastTick<(px===goal?1000/48:15))return;
   const dt=Math.min(.09,(ms-lastTick)/1000);lastTick=ms;
   const paused=!titleMode&&typeof modal!=='undefined'&&['pause','settings','help','slots','overwrite','load'].includes(modal);
   if(!settings.reduced&&!paused)elapsed+=dt;

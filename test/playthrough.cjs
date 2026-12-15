@@ -12,7 +12,7 @@ function element(id){
 const saves=new Map();
 const sandbox={console,assert,Image:class {},window:{addEventListener:noop},document:{addEventListener:noop,querySelector:element,querySelectorAll:()=>[]},matchMedia:()=>({matches:false}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v)}};
 const game=vm.createContext(sandbox);
-for(const file of ['audio','weather','layers','art','case','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
+for(const file of ['audio','weather','layers','gait','art','case','inspection','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
 function exercise(){
   settings.instant=true;
   const cmd=a=>{
@@ -144,9 +144,51 @@ function exercise(){
   approach(635);let duration=0;
   while(px!==goal){
     moveActor(1/60);assert.ok(++duration<180);
-    if(walk)frames.add(walkingFrame(0)%24)
+    if(walk)frames.add(Math.floor(gait.progress(route,walk)*24)%48)
   }
-  assert.equal(frames.size,24);assert.ok(duration>=125&&duration<=165,'office walk speed');
+  assert.equal(frames.size,48);assert.ok(duration>=125&&duration<=165,'office walk speed');
+  // At least one boot is grounded even on a short approach. During stance
+  // the heel or toe pivot must not slide as the actor passes over it.
+  for(const distance of [4,35,76,88,103,178,333,421,580]){
+    const path=gait.plan(distance,88),n=path.length-1;
+    assert.equal(path[n],distance);
+    const previous=[];
+    for(let i=0;i<=n*120;i++){
+      const s=i/120,x=s*distance/n;
+      assert.ok(Math.abs(gait.progress(path,x)-s)<1e-8);
+      let planted=0;
+      for(const near of [false,true]){
+        const boot=gait.foot(path,s,x,1,near),angle=boot.tilt;
+        const edge=angle>0?27:-11;
+        const gap=247-(boot.y+edge*Math.sin(angle)+15*Math.cos(angle));
+        assert.ok(gap>=-1e-6&&gap<7,'clearance '+gap);
+        if(gap<1e-6)planted++;
+        const u=(s+(near?1.5:.5))%2;
+        if(u<=1.15){
+          const j=Math.round(s+.5-u);
+          const pivot=x+boot.x-126+edge*Math.cos(angle)-15*Math.sin(angle);
+          assert.ok(Math.abs(pivot-(gait.mark(path,j,near,1)+edge))<1e-6,'boot slides')
+        }
+        const last=previous[+near];
+        if(last)assert.ok(Math.abs(last.y-boot.y)<2&&Math.abs(last.x-boot.x)<4,'abrupt ankle jump');
+        previous[+near]=boot
+      }
+      assert.ok(planted,'airborne at '+x);
+      if(!i||i===n*120)assert.equal(planted,2)
+    }
+  }
+  for(const fps of [15,30,60,120]){
+    begin(fresh());approach(680);
+    for(let i=0;i<fps*.6;i++)moveActor(1/fps);
+    const halfway=px;approach(600);
+    assert.equal(px,halfway);
+    for(let i=0;i<4*fps;i++)moveActor(1/fps);
+    assert.equal(px,600);assert.equal(pace,0);
+    approach(410);moveActor(1/fps);approach(650);
+    for(let i=0;i<2*fps;i++)moveActor(1/fps);
+    assert.equal(px,650);assert.equal(dir,1)
+  }
+  console.log('PASS foot placement, clearance, redirection and braking at 15–120 fps.');
   assert.equal(Object.keys(loose).length,12);
   for(const [id,[flag,x,y]] of Object.entries(loose)){
     const [n]=spotIndex[id];
@@ -200,5 +242,24 @@ function exercise(){
   assert.equal(ui.innerHTML.match(/ disabled/g).length,2);
   console.log('PASS anonymous route with no side cases, refused offer, partial trial, late recruitment and ending locks.');
 
+  begin(fresh());cmd('bag');assert.ok(ui.innerHTML.includes('pockets are empty'));cmd('close');
+  const ids=Object.keys(items);
+  assert.deepEqual(Object.keys(observations).sort(),[...ids].sort());
+  award(...ids);refresh();cmd('item:coil');
+  const snapshot=JSON.stringify(state);
+  cmd('bag');
+  for(const id of ids){
+    cmd('inspect:'+id);assert.equal(modal,'bag');assert.equal(inspected,id);
+    assert.ok(ui.innerHTML.includes(observations[id]));
+    assert.ok(ui.innerHTML.includes('data-a="hold:'+id+'"'));
+    assert.equal(selected,'coil');assert.equal(JSON.stringify(state),snapshot)
+  }
+  cmd('close');assert.equal(selected,'coil');
+  begin(fresh());award('coil','battery');refresh();cmd('bag');
+  cmd('inspect:coil');cmd('hold:coil');assert.equal(selected,'coil');
+  cmd('inspect:coil');cmd('inspect:battery');cmd('item:battery');skip();
+  assert.deepEqual(state.bag,['relay']);cmd('bag');assert.equal(inspected,'relay');
+  cmd('hold:relay');cmd('inspect:relay');cmd('item:relay');assert.equal(selected,'');
+  console.log('PASS all '+ids.length+' inspections without side effects, use, combine and put away.');
 }
 vm.runInContext('('+exercise.toString()+')()',game,{filename:'exercise.js'});

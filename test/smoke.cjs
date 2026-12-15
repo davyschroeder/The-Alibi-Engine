@@ -89,18 +89,26 @@ function exercisePage(){
   function checkLayers(){
     const el=document.createElement('canvas');el.width=832;el.height=466;
     const c=el.getContext('2d',{willReadFrequently:true});
-    const stride=bitmap('stride');
-    if(stride.naturalWidth!==768||stride.naturalHeight!==1536)throw Error('Walking atlas');
-    const poses=new Set();
-    for(let i=0;i<72;i++){
+    const poses=new Set(),path=gait.plan(528,88);
+    for(let i=0;i<48;i++){
       c.clearRect(0,0,128,128);
-      c.drawImage(stride,i%6*128,Math.floor(i/6)*128,128,128,0,0,128,128);
+      c.drawImage(gait.draw(bitmap('vale'),path,(2+i/24)*88,1),0,0);
       const data=c.getImageData(0,0,128,128).data;
       if(!data.subarray(122*128*4,124*128*4).some(Boolean))throw Error('No planted boot '+i);
       let value=5381;for(let j=3;j<data.length;j+=4)value=Math.imul(value,33)^data[j];
-      if(i<24)poses.add(value)
+      poses.add(value)
     }
-    if(poses.size!==24)throw Error('Duplicate stride');
+    if(poses.size!==48)throw Error('Duplicate stride');
+    const item=document.createElement('canvas'),pictures=new Set();
+    item.width=160;item.height=104;
+    for(const id of Object.keys(items)){
+      drawInspection(item,id);
+      const pixels=new Uint32Array(item.getContext('2d').getImageData(0,0,160,104).data.buffer);
+      let hash=5381;
+      for(const pixel of pixels)hash=Math.imul(hash,33)^pixel;
+      if(!pixels.some(Boolean)||pictures.has(hash))throw Error('Missing or repeated close-up '+id);
+      pictures.add(hash)
+    }
     const motion=settings.reduced;settings.reduced=false;
     for(const n of Object.keys(bones).map(Number)){
       const sample=(t,still)=>{
@@ -117,7 +125,7 @@ function exercisePage(){
       if(!scene.width)throw Error('Missing still '+n)
     }
   }
-  const preload=['weather','rain','cast','vale','layers','stride','machinery','portraits',...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n));
+  const preload=['weather','rain','cast','vale','layers','machinery','portraits',...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n));
   for(const image of preload){image.hidden=true;document.body.appendChild(image)}
   const check=()=>{
     try{
@@ -136,7 +144,10 @@ function exercisePage(){
       click('map');requireVisible('.place .thumb');click('go:1');
       click('spot:len');for(let i=0;i<3;i++)click('advance');click('answer:close');
       click('spot:locker');for(const v of [0,0,1,7,'OK'])click('play:'+v);
-      click('advance');click('advance');click('map');click('go:2');
+      click('advance');click('advance');click('bag');click('inspect:stub');
+      requireVisible('.lightbox canvas');click('zoom');click('notes');
+      if(!document.querySelector('.findings p').textContent.includes('punched ticket'))throw Error('Missing note');
+      click('close');click('map');click('go:2');
       click('spot:doctor');for(let i=0;i<3;i++)click('advance');click('answer:close');
       click('item:wafer');click('spot:chair');requireVisible('.wave');
       for(const v of ['up0','up0','up0','down1','OK'])click('play:'+v);
@@ -162,7 +173,7 @@ try{
     '--autoplay-policy=no-user-gesture-required','--dump-dom',pathToFileURL(file).href
   ],{encoding:'utf8',timeout:45000,maxBuffer:16000000,stdio:['ignore','pipe','pipe']});
   if(!/<body[^>]*>\s*BROWSER_PASS/.test(out))throw Error(out.match(/<body[^>]*>\s*BROWSER_FAILURE[^<]*/)?.[0]||'Incomplete run. '+out.slice(out.indexOf('<body'),out.indexOf('<body')+410)+' … '+out.slice(-300));
-  console.log('PASS offline Chrome, all assets, 24 stride poses, live and still cast, rain masks and animation, first case, map, inventory, two puzzles, deduction, save and resume.');
+  console.log('PASS offline Chrome, all assets, 48 stride samples, all inspection illustrations, live and still cast, rain masks and animation, first case, map, inventory, two puzzles, deduction, save and resume.');
 }finally{
   fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
 }
