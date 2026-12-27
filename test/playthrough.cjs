@@ -294,5 +294,18 @@ function exercise(){
   assert.notDeepEqual(speechBeats('Hello.'),speechBeats('Yes.'));
   assert.deepEqual(speechBeats('No.').slice(-4),[0,0,0,0]);
   console.log('PASS artwork gallery, illustrated dialogue saves, shutter timing, reduced motion and speech pauses.');
+  settings.instant=false;
+  let at60;
+  for(const fps of [60,4,6,10,15,30,120]){
+    const visit=fresh();visit.room=1;begin(visit);
+    px=goal=347;let arrivals=0;
+    approach(566,()=>arrivals++,'locker');
+    for(let i=0;i<fps;i++)advanceScene(1/fps);
+    if(fps===60)at60=px;
+    assert.ok(px>347&&px<566&&Math.abs(at60-px)<.25,'timing at '+fps+' fps, x='+px);
+    for(let i=0;i<fps;i++)advanceScene(1/fps);
+    assert.equal(px,566);assert.equal(arrivals,1)
+  }
+  console.log('PASS market walking speed and single arrival at 4–120 fps.');
 }
 vm.runInContext('('+exercise.toString()+')()',game,{filename:'exercise.js'});

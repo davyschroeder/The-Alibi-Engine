@@ -305,13 +305,18 @@ function sideLight(room,x,y,side){
   if(!sum)return 'transparent';
   return 'rgba('+[r,g,b].map(v=>Math.round(v/sum)).join(',')+','+Math.min(.67,sum*.78)+')'
 }
-let rim;
+let rim,previousEdge='';
 function edgeLight(sheet,sx,sy,rows,room,x,y,facing,ox,w,height){
   if(!rim){
     const c=document.createElement('canvas');c.width=c.height=128;
     rim=c.getContext('2d');rim.imageSmoothingEnabled=false
   }
   const c=rim;
+  const key=sheet===assets.vale?[room,x,y,sx,sy,facing,room===22&&f('powered')].join('/'):'';
+  if(key&&key===previousEdge){
+    ctx.drawImage(c.canvas,ox,-height,w,height);return
+  }
+  previousEdge=key;
   c.clearRect(0,0,128,128);
   c.save();
   c.drawImage(sheet,sx,sy,256,rows,0,0,128,128);
@@ -748,16 +753,29 @@ function startPortrait(canvas,i,atlas){
     speakerFrame={canvas,i,base,start:elapsed,beats:speechBeats(words)}
   }
 }
+// A 90 ms clamp made a two-second walk take over five seconds at 4 Hz.
+// Integrate slow frames in small steps and discard time spent in a hidden tab.
+function advanceScene(gap){
+  const dt=Math.min(.35,Math.max(0,gap));
+  const count=Math.max(1,Math.ceil(dt*60));
+  for(let i=0;i<count;i++){
+    if(!settings.reduced)elapsed+=dt/count;
+    if(!titleMode&&px!==goal)moveActor(dt/count)
+  }
+  if(!titleMode)animateFace(elapsed)
+}
+document.addEventListener?.('visibilitychange',()=>{lastTick=0});
 function drawFrame(ms){
   requestAnimationFrame(drawFrame);
   // At 60 Hz a 48 fps cutoff drops every other refresh. While travelling
   // allow a full 60 Hz update, but keep the idle scene's original budget.
   if(ms-lastTick<(px===goal?1000/48:15))return;
-  const dt=Math.min(.09,(ms-lastTick)/1000);lastTick=ms;
+  const dt=lastTick?(ms-lastTick)/1000:0;lastTick=ms;
+  if(typeof modal!=='undefined'&&modal==='gallery')return;
   const paused=!titleMode&&typeof modal!=='undefined'&&['pause','settings','help','slots','overwrite','load'].includes(modal);
-  if(!settings.reduced&&!paused)elapsed+=dt;
   // Arrival can change the room. Finish it before sampling any scene data.
-  if(!titleMode&&!paused){moveActor(dt);animateFace(elapsed)}
+  if(!paused)advanceScene(dt);
+  if(!titleMode&&state.chat&&state.chat.index===state.chat.illustratedLine&&$('.storyArt.ready'))return;
   const t=elapsed,room=titleMode?-1:state.room;
   if(!titleMode&&state.end){
     const place=({air:12,dark:7,pact:0,chorus:9})[state.end],finale=plate(place);

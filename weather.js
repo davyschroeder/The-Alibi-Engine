@@ -71,6 +71,24 @@ const weather=(()=>{
     // Intersect cut-outs separately so two crossing bars stay opaque.
     if(!near&&field.cover)for(const shape of field.cover){trace(c,[all,shape]);c.clip('evenodd')}
   }
+  // Reject streaks well outside the window before issuing canvas commands.
+  // The actual clipping path still handles all edges and occluders.
+  const limits=new Map();
+  function bounds(shapes){
+    if(limits.has(shapes))return limits.get(shapes);
+    let l=W,r=0,t=H,b=0;
+    for(let points of shapes){
+      if(points.length===4){
+        const [x,y,rx,ry]=points;points=[x-rx,y-ry,x+rx,y+ry]
+      }
+      for(let i=0;i<points.length;i+=2){
+        l=Math.min(l,points[i]);r=Math.max(r,points[i]);
+        t=Math.min(t,points[i+1]);b=Math.max(b,points[i+1])
+      }
+    }
+    const box=[l-3,r+12,t,b];
+    limits.set(shapes,box);return box
+  }
   const tiles=[0,3,4,8,9,11,15,16,17,18,20,21,22,"rain"];
   // Composite once at source resolution. The second buffer is reserved for
   // thumbnails, so opening the map never evicts or alters the active view.
@@ -177,6 +195,8 @@ const weather=(()=>{
     const density=near?(market?165:78):town?440:505;
     const count=Math.floor(density*(field.rate||1));
     const offset=id==='rain'?0:id*71;
+    const [left,right,top,bottom]=bounds(near?field.near:field.sky);
+    const low=top*height/H-30,high=bottom*height/H+1;
     c.fillStyle=id==='rain'?'#ffc9ce':id===3||id===4?'#eadfff':market&&near?'#e1faff':'#c3eaff';
     const step=Math.round(1/wind);
     for(let i=0;i<count;i++){
@@ -184,6 +204,7 @@ const weather=(()=>{
       const speed=(near?506:town?264:206)+depth*(near?270:214);
       const y=Math.floor(((phase+t*speed/(height+19))%1)*(height+19))-18;
       const x=Math.floor((x0+W-y*wind)%W);
+      if(x<left||x>right||y<low||y>high)continue;
       const len=Math.round((near?10:4)+depth*(near?11:7)+(market?(near?6:3):0));
       const alpha=((near?.14:.09)+s*(near?.27:.2))*(field.brightness||1);
       // Broader tips still read as drops when the canvas is scaled down.

@@ -187,7 +187,9 @@ function gallery(index){
       ${btn('print:next','→','square','aria-label="Next illustration"')}
       ${sym('close','x','Close')}
     </div></section>`;
-  $('.gallery img').src=src(printId(printIndex))
+  $('.gallery img').src=src(printId(printIndex));
+  // Only warm the other prints once the player has opted into the gallery.
+  for(let i=1;i<artwork.length;i++)bitmap(printId((printIndex+i)%artwork.length))
 }
 function advance(pick){
   const q=state.chat;if(!q)return;
