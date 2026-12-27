@@ -163,9 +163,31 @@ function focusText(name='',slot=''){
 }
 function dialogue(){
   modal='dialog';const q=state.chat,[i,line]=q.lines[q.index],last=q.index===q.lines.length-1,opts=last?q.choices:[];
-  ui.innerHTML=`<div class="chat" ${opts.length?'':'data-next="1"'}><div class="box">${pic(i)}
+  const print=q.index===q.illustratedLine&&storyPrints[state.room];
+  const still=print?`<img class="storyArt" alt="${artwork[print][2]}">`:'';
+  ui.innerHTML=`${still}<div class="chat" ${opts.length?'':'data-next="1"'}><div class="box">${pic(i)}
     <div class="speech" aria-live="polite"><div class="kicker">${names[i]}</div>${line}
     ${opts.length?'<div class="choices">'+opts.map(([s,k],j)=>choice(s,'answer:'+k,j)).join('')+'</div>':row('<span class="micro">'+(q.index+1)+' / '+q.lines.length+'</span>'+btn('advance',(last?'Close':'Next')+icon('arrow'),'advance'))}</div></div></div>`
+  if(print){
+    const img=$('.storyArt');
+    img.onload=()=>img.classList.add('ready');
+    img.src=src(printId(print))
+  }
+}
+let printIndex=0;
+function gallery(index){
+  printIndex=(index+artwork.length)%artwork.length;
+  const [,title,alt]=artwork[printIndex];
+  modal='gallery';back='credits';
+  ui.innerHTML=`<section class="gallery" role="dialog" aria-modal="true" aria-label="Artwork">
+    <img alt="${alt}">
+    <div class="printBar">
+      ${btn('print:prev','←','square','aria-label="Previous illustration"')}
+      <div aria-live="polite"><span>0${printIndex+1} / 0${artwork.length}</span> ${title}</div>
+      ${btn('print:next','→','square','aria-label="Next illustration"')}
+      ${sym('close','x','Close')}
+    </div></section>`;
+  $('.gallery img').src=src(printId(printIndex))
 }
 function advance(pick){
   const q=state.chat;if(!q)return;
@@ -230,7 +252,7 @@ function openPanel(key){
     panel(key,'The Alibi Engine','Credits',
     msg('An original detective adventure for Davy.')+msg('Story, code, interface and procedural score by ChatGPT. Environments, sprite art and portraits created with OpenAI image generation. The detective uses a six-frame sprite sheet. Lettering and lighting are drawn in code.')+
     '<div class="line"></div>'+msg('Endings discovered · '+read('endings',[]).length+' / 4','aqua')+
-    actions(btn('help','How to play')+btn('close','Back','action primary')),'small');break;
+    actions(btn('gallery','Artwork')+btn('help','How to play')+btn('close','Back','action primary')),'small');break;
   case 'help':
     panel(key,'How to play','Field manual',
       msg('Click or tap to walk and investigate. A pulsing gold diamond marks an active lead. Scan reveals every target in the room.')+
@@ -611,6 +633,8 @@ function command(a){
     case 'full':fullscreen();return;
     case 'close':dismiss();return;
     case 'title':title();return;
+    case 'gallery':gallery(0);return;
+    case 'print':gallery(printIndex+(v==='prev'?-1:1));return;
     case 'new':if(read('auto'))openPanel('new');else begin();return;
     case 'start':begin();return;
     case 'resume':begin(read('auto'));return;
@@ -688,6 +712,9 @@ window.addEventListener('keydown',e=>{
     const dir=k==='arrowleft'||k==='arrowup'?-1:1;
     command('inspect:'+state.bag[(state.bag.indexOf(inspected)+dir+state.bag.length)%state.bag.length]);
     return
+  }
+  if(modal==='gallery'&&(k==='arrowleft'||k==='arrowright')){
+    e.preventDefault();command(k==='arrowleft'?'print:prev':'print:next');return
   }
   if(modal==='dialog'){
     if(/^[1-9]$/.test(k))document.querySelectorAll('.choice')[+k-1]?.click();

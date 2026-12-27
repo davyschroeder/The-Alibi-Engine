@@ -1,5 +1,12 @@
 # The Alibi Engine
 
+## Vesper City illustrations and character animation · 27 December 2026.
+
+- Keep the four WebP files in artwork/ alongside assets/. Credits → Artwork opens the gallery. The room preloads its own illustration. Dialogue uses a zero-based illustratedLine for Len’s first tip, the recovered memorial crane and the first vault greeting. Older saves without a line still play normally. A missing image leaves the dialogue and scene accessible.
+- The stride canvas now matches the 256-pixel sprite cells. The front boot comes from the resting figure. Room lights tint the silhouette from both sides. Only exposed wet floors get moving bands in the reflection. The speech rhythm is shared by the portrait and stage character.
+- Locker 09 uses a transient clock for its shutter, sleeve and parcel. The existing locker flag remains authoritative. No puzzle or save depends on elapsed animation time.
+- The portable build includes both image folders. The playthrough checks illustration cues on resume, the gallery, reduced motion and shutter timing. The browser test exercises the gallery with keys and touch.
+
 ## Night Market foreground rain · 15 December 2026.
 
 - Draw the closest streaks after restoring the street mask in the near pass. They cross the noodle stall, Vale, the lockers and the vending unit. The HUD stays above the canvas. Keep the two street masks and the pavement impact bands unchanged.

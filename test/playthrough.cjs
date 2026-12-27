@@ -261,5 +261,38 @@ function exercise(){
   assert.deepEqual(state.bag,['relay']);cmd('bag');assert.equal(inspected,'relay');
   cmd('hold:relay');cmd('inspect:relay');cmd('item:relay');assert.equal(selected,'');
   console.log('PASS all '+ids.length+' inspections without side effects, use, combine and put away.');
+  title();cmd('credits');cmd('gallery');
+  for(let i=0;i<4;i++){
+    assert.equal(printIndex,i);assert.equal($('.gallery img').src,src(printId(i)));cmd('print:next')
+  }
+  assert.equal(printIndex,0);cmd('print:prev');assert.equal(printIndex,3);
+  cmd('close');assert.equal(modal,'credits');cmd('close');
+  settings.reduced=false;
+  for(const [room,key,line] of [[1,'len',2],[9,'craneB',0],[6,'vault',0]]){
+    const data=fresh();data.room=room;begin(data);
+    if(key==='vault')award('root');
+    act(key,key==='vault'?'root':'');refresh();
+    for(let i=0;i<line;i++){
+      assert.ok(!ui.innerHTML.includes('storyArt'));cmd('advance')
+    }
+    assert.ok(ui.innerHTML.includes('storyArt'));
+    assert.equal($('.storyArt').src,src(printId(storyPrints[state.room])));
+    begin(read('auto'));assert.ok(ui.innerHTML.includes('storyArt'));
+    cmd('advance');assert.ok(!ui.innerHTML.includes('storyArt'))
+  }
+  const data=fresh();data.room=1;begin(data);
+  px=goal=566;attention='locker';dir=1;act('openLocker');
+  assert.equal(lockerMotion(elapsed).opening,0);
+  assert.ok(lockerMotion(elapsed+.4).opening>0&&lockerMotion(elapsed+.4).opening<1);
+  assert.equal(lockerMotion(elapsed+1.02).reach,1);
+  assert.ok(lockerMotion(elapsed+1.22).carrying);
+  assert.equal(lockerMotion(elapsed+2).reach,0);
+  settings.reduced=true;
+  assert.deepEqual(lockerMotion(elapsed+.4),{opening:1,reach:0,carrying:false});
+  settings.reduced=false;resetLayers();
+  assert.equal(lockerMotion(elapsed).opening,1);
+  assert.notDeepEqual(speechBeats('Hello.'),speechBeats('Yes.'));
+  assert.deepEqual(speechBeats('No.').slice(-4),[0,0,0,0]);
+  console.log('PASS artwork gallery, illustrated dialogue saves, shutter timing, reduced motion and speech pauses.');
 }
 vm.runInContext('('+exercise.toString()+')()',game,{filename:'exercise.js'});

@@ -154,8 +154,8 @@ function steps(){
 }
 let leadKeys=new Set();
 function isLead(id){return leadKeys.has(id)}
-function talk(lines,choices=[],after=''){
-  state.chat={lines:lines.map(v=>typeof v==='string'?[0,v]:v),choices,after,index:0}
+function talk(lines,choices=[],after='',illustratedLine){
+  state.chat={lines:lines.map(v=>typeof v==='string'?[0,v]:v),choices,after,index:0,illustratedLine}
 }
 function say(who,...lines){talk(lines.map(l=>[who,l]))}
 function ask(who,line,...opts){talk([[who,line]],opts)}
@@ -305,7 +305,7 @@ function act(id,using=''){
         'Mira said you kept something dry.',
         [2,'Ninth locker. She said to punch in the time the city stopped caring whether she breathed. Four digits.'],
         [2,got('letter')?'That envelope. Is that my kid’s drawing? I left it in the wash.': 'One favor. My kid mailed a letter. I left it in a red apron at Spin Cycle. Don’t open it. Please.']],
-        got('letter')?[]:[['What was Mira doing here?','noodles'],['I’ll look for the letter.','close']],got('letter')?'deliverLetter':'')}
+        got('letter')?[]:[['What was Mira doing here?','noodles'],['I’ll look for the letter.','close']],got('letter')?'deliverLetter':'',2)}
       else if(got('letter'))act('deliverLetter');
       else ask(2,f('letterDone')?'I’m closing early. Two stops.':f('locker')?'I’m still missing that letter. Red apron, Spin Cycle.':'Locker 09. The hour and minute, just like the register.', ['Ask about Mira','noodles'],['Leave','close']);break;
     case 'deliverLetter':
@@ -417,7 +417,7 @@ function act(id,using=''){
         'Behind her, a bell keeps sounding. A hand covers the mouthpiece.',
         [9,'No, sweetheart, the river doesn’t know our names. Go on back inside.'],
         'I write down the number of the pier.'])}break;
-    case 'craneB':if(!f('birdB')){set('birdB');award('birdB');say(0,'A paper bird with a brass name rubbed into one wing. I tuck it inside my coat.')}
+    case 'craneB':if(!f('birdB')){set('birdB');award('birdB');talk(['A paper bird with a brass name rubbed into one wing. I tuck it inside my coat.'],[],'',0)}
       else say(0,'Fresh carnations. Someone comes down here every day.');break;
     case 'names':say(0,'One hundred and sixteen names cast in bronze. Where Juno’s should be, four small holes and a clean rectangle.');break;
     case 'ruth':
@@ -517,7 +517,7 @@ function act(id,using=''){
       if(f('gateOpen'))travel(7);
       else if(using){drop('root');set('gateOpen');unlock(7);travel(7);talk([[8,'Good morning, Silas. You have visited three times. Would you like the usual ending?'],
         'The ring expands across my vision. All these years I thought it was the scar. It was the recording light.'],
-        [['Let me hear her first.','halo'],['Let me look around.','close']])}
+        [['Let me hear her first.','halo'],['Let me look around.','close']],'',0)}
       else say(0,'A socket for something cylindrical. The inscription reads custodians only.');break;
     case 'halo':
       talk([[6,'If you brought milk, I bought milk too. We’ll have to make pancakes.'],

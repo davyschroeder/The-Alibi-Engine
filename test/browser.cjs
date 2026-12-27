@@ -36,6 +36,15 @@ async function test(browser,phone){
   try{
     await page.goto(pathToFileURL(offline).href);
     await shot('menu');
+    await press('credits');await press('gallery');
+    for(let i=0;i<4;i++){
+      const art=page.locator('.gallery img');
+      await art.evaluate(el=>el.decode());
+      assert.ok(await art.evaluate(el=>el.naturalWidth>=1500));
+      if(i===1)await shot('gallery');
+      if(phone)await press('print:next');else await page.keyboard.press('ArrowRight')
+    }
+    await press('close');await press('close');
     await press('mute');await page.reload();await press('settings');
     assert.ok(await page.locator('[data-setting=muted]').isChecked());await press('close');await press('mute');
     await press('settings');
@@ -51,7 +60,9 @@ async function test(browser,phone){
     }
     await press('answer:hired');await skip();
     await press('spot:pc');await skip();await press('map');await shot('map');
-    await press('go:1');await press('scan');await shot('market');await press('spot:len');await skip();
+    await press('go:1');await press('scan');await shot('market');await press('spot:len');
+    await press('advance');await press('advance');
+    await page.locator('.storyArt.ready').waitFor();await shot('counter');await skip();
     await press('answer:close');await press('spot:locker');await target('play:0').waitFor();
     if(phone)for(const digit of ['0','0','1','7','OK'])await press('play:'+digit);
     else for(const key of ['0','0','3','Backspace','1','7','9','Enter'])await page.keyboard.press(key);

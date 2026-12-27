@@ -107,10 +107,10 @@ function exercisePage(){
     const c=el.getContext('2d',{willReadFrequently:true});
     const poses=new Set(),path=gait.plan(528,88);
     for(let i=0;i<48;i++){
-      c.clearRect(0,0,128,128);
+      c.clearRect(0,0,256,256);
       c.drawImage(gait.draw(bitmap('vale'),path,(2+i/24)*88,1),0,0);
-      const data=c.getImageData(0,0,128,128).data;
-      if(!data.subarray(122*128*4,124*128*4).some(Boolean))throw Error('No planted boot '+i);
+      const data=c.getImageData(0,0,256,256).data;
+      if(!data.subarray(245*256*4,248*256*4).some(Boolean))throw Error('No planted boot '+i);
       let value=5381;for(let j=3;j<data.length;j+=4)value=Math.imul(value,33)^data[j];
       poses.add(value)
     }
@@ -141,7 +141,7 @@ function exercisePage(){
       if(!scene.width)throw Error('Missing still '+n)
     }
   }
-  const preload=['weather','rain','cast','vale','layers','machinery','portraits',...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n));
+  const preload=['weather','rain','cast','vale','layers','machinery','portraits',...artwork.map((_,i)=>printId(i)),...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n));
   for(const image of preload){image.hidden=true;document.body.appendChild(image)}
   const check=()=>{
     try{

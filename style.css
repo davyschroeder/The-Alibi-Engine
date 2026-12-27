@@ -10,6 +10,7 @@ body{width:100%;height:100vh;height:100dvh;margin:0;display:grid;place-items:cen
 #veil.go{animation:fade .5s ease-out}
 @keyframes fade{from{opacity:1}to{opacity:0}}
 @keyframes enter{from{opacity:0;transform:translateY(.65cqw)}}
+@keyframes revealArt{from{opacity:0}to{opacity:1}}
 @keyframes pulse{50%{opacity:.55}}
 @keyframes ripple{from{transform:scale(.3);opacity:1}to{transform:scale(1.3);opacity:0}}
 button,input,select{font:inherit;color:inherit;accent-color:var(--red)}
@@ -86,7 +87,17 @@ p+p{margin-top:.7cqw}
 .action:hover,.choice:hover,.tab:hover,.chip:hover{background:#2c3949;color:white;border-color:var(--ice)}
 .action.primary:hover{background:var(--paper);color:#14111e}
 .chat{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;background:linear-gradient(transparent 27%,#06071555 56%,#04060cdd 100%);padding:0 0 2cqw}
-.box{width:85%;padding:1.32cqw 1.5cqw;display:flex;gap:1.58cqw;align-items:flex-start;animation:enter .16s ease-out}
+.box{width:85%;padding:1.32cqw 1.5cqw;display:flex;gap:1.58cqw;align-items:flex-start}
+.box .portrait{animation:revealArt .12s ease-out}
+#overlay>.storyArt{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0;image-rendering:auto}
+#overlay>.storyArt.ready{opacity:1;animation:revealArt .32s ease-out both}
+.gallery{position:absolute;inset:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#050610}
+.gallery img{width:100%;height:100%;object-fit:contain;image-rendering:auto}
+.printBar{display:flex;align-items:center;justify-content:center;gap:1cqw;padding:.5cqw;background:#0b0e1b;border-top:1px solid var(--line);font-size:1.6cqw}
+.printBar div{width:31cqw;text-align:center}
+.printBar span{color:var(--gold);font-size:1.19cqw;margin-right:1cqw}
+.printBar button{width:4.7cqw;height:4.1cqw;font-size:2cqw}
+.printBar button:last-child{position:absolute;right:1cqw}
 .portrait{width:10cqw;height:10cqw;flex-shrink:0;border:1px solid #5b6277}
 .speech{flex:1;min-width:0;font-size:1.53cqw;line-height:1.43;letter-spacing:-.015em}
 .speech .kicker{font-size:1.19cqw;margin:.18cqw 0 .6cqw;color:var(--gold)}

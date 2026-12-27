@@ -3,7 +3,18 @@ const $=q=>document.querySelector(q);
 const stage=$('#stage'), world=$('#world'), ctx=world.getContext('2d',{alpha:false});
 ctx.imageSmoothingEnabled=false;
 const assets={};
-function src(id){return 'assets/'+id+'.webp'}
+const artwork=[
+  ['vesper-city','Vesper City','A paper crane floats below the skyline reflected in Silas Vale’s coat.'],
+  ['night-market','Night Market','Len leans across the counter to whisper to Silas in the rain.'],
+  ['tide-memorial','Tide Memorial','Silas kneels beside a folded crane among the memorial candles.'],
+  ['the-engine','The Engine','Silas faces a ring of red light at the end of a narrow catwalk.']
+];
+const storyPrints={1:1,9:2,7:3};
+const printId=i=>'artwork/'+artwork[i][0];
+function src(id){
+  if(typeof bundled!=='undefined')return bundled[id];
+  return (String(id).startsWith('artwork/')?'':'assets/')+id+'.webp'
+}
 function bitmap(id){
   if(!assets[id]){const im=new Image();im.src=src(id);assets[id]=im}
   return assets[id]
@@ -197,6 +208,7 @@ let px=280,goal=280,dir=1,walk=0,arrive=null,hover='',lastTick=0,elapsed=0;
 let tracking='',attention='',lastRing=-8;
 function resetActor(){
   stopWalk();ripples.length=0;px=goal=stages[state.room][0];dir=px>415?-1:1;
+  if(storyPrints[state.room])bitmap(printId(storyPrints[state.room]));
   resetLayers();hover=attention='';lastRing=elapsed-5
 }
 function standBy(id,target){
@@ -278,6 +290,111 @@ function moveActor(dt){
   if(Math.abs(goal-px)<.5)land()
 }
 const handHeld=new Set(['chart','grid','radio','pc','chair','lap','mixer','sluice','film','core','tape','hatch']);
+// Mix nearby lights on each side instead of snapping to a new lamp as Vale
+// crosses the room. Keep this in world coordinates when he turns around.
+function sideLight(room,x,y,side){
+  let r=0,g=0,b=0,sum=0;
+  for(const [a,d,col,radius] of lightRig[room]){
+    if(room===22&&a===17&&!f('powered'))continue;
+    const dx=(a*8.32-x)*side,dy=d*4.68-y;
+    const power=Math.min(1,Math.max(0,(dx+60)/120))/
+      (1+(dx*dx+dy*dy*.46)/(radius*radius));
+    const rgb=parseInt(col,16);
+    r+=power*(rgb>>16);g+=power*(rgb>>8&255);b+=power*(rgb&255);sum+=power
+  }
+  if(!sum)return 'transparent';
+  return 'rgba('+[r,g,b].map(v=>Math.round(v/sum)).join(',')+','+Math.min(.67,sum*.78)+')'
+}
+let rim;
+function edgeLight(sheet,sx,sy,rows,room,x,y,facing,ox,w,height){
+  if(!rim){
+    const c=document.createElement('canvas');c.width=c.height=128;
+    rim=c.getContext('2d');rim.imageSmoothingEnabled=false
+  }
+  const c=rim;
+  c.clearRect(0,0,128,128);
+  c.save();
+  c.drawImage(sheet,sx,sy,256,rows,0,0,128,128);
+  const band=c.createLinearGradient(51,0,77,0);
+  band.addColorStop(0,sideLight(room,x,y,-facing));
+  band.addColorStop(1,sideLight(room,x,y,facing));
+  c.globalCompositeOperation='source-in';c.fillStyle=band;c.fillRect(0,0,128,128);
+  // Subtract a slightly inset silhouette. Light stays inside the costume,
+  // including the swinging arm and individual boots. No pixel readback.
+  c.globalCompositeOperation='destination-out';
+  c.drawImage(sheet,sx,sy,256,rows,8,2,112,128);
+  c.restore();
+  ctx.drawImage(c.canvas,ox,-height,w,height)
+}
+function wetReflection(t,sheet,sx,sy,rows,ox,w,h,y){
+  // Short, broken bands on rainwater. The first one stays under the sole.
+  const depth=Math.min(468-y,Math.round(h*.36)),scale=rows/(h*.63);
+  for(let k=0;k<depth;k+=4){
+    const a=k/depth,shift=Math.round(a*(3.6*Math.sin(2.7*t+k*2)+1.8*Math.sin(4*t+k*.47)));
+    ctx.globalAlpha=(.46-.38*a)*(.88+.12*Math.cos(k*11+t*3));
+    ctx.drawImage(sheet,sx,sy+rows-(k+4)*scale,256,4*scale,ox+shift,-k-4,w,4)
+  }
+  ctx.globalAlpha=1
+}
+function easeAction(t,start,duration){
+  const u=Math.max(0,Math.min(1,(t-start)/duration));
+  return u*u*(3-2*u)
+}
+// The shutter, arm and parcel share a clock, never a gameplay timer.
+// Saves and repeat visits load the final state with no replay.
+function lockerMotion(t){
+  const age=t-lockerAt;
+  const reach=!settings.reduced&&state.chat&&attention==='locker'&&dir===1;
+  return {
+    opening:settings.reduced?1:easeAction(age,.08,.56),
+    reach:reach?easeAction(age,.44,.55)-easeAction(age,1.05,.64):0,
+    carrying:reach&&age>=.99&&age<1.69
+  }
+}
+function parcel(x,y){
+  ctx.fillStyle='#140f19';ctx.fillRect(x-9,y-5,18,11);
+  ctx.fillStyle='#edbf79';ctx.fillRect(x-8,y-4,16,8);
+  ctx.fillStyle='#995035';ctx.fillRect(x-7,y,11,1);
+  ctx.fillStyle='#51e8ef';ctx.fillRect(x-5,y-6,9,3);
+  ctx.fillStyle='#fff9d9';ctx.fillRect(x-4,y-6,5,1)
+}
+function collectParcel(t,x,y,h){
+  const {reach,carrying}=lockerMotion(t);
+  if(!reach)return;
+  const ax=8,ay=-h*.77,hx=Math.round(16+(642-x-16)*reach);
+  const hy=Math.round(-h*.43+(232-y+h*.43)*reach-12*Math.sin(reach*Math.PI));
+  const dx=hx-ax,dy=hy-ay,d=Math.hypot(dx,dy);
+  const bend=Math.sqrt(Math.max(0,44*44-d*d*.25));
+  const ex=Math.round((ax+hx)/2-bend*dy/d),ey=Math.round((ay+hy)/2+bend*dx/d);
+  // The sleeve follows the elbow. Keep the ticket upright as the wrist turns.
+  function sleeve(x0,y0,x1,y1,wrist){
+    ctx.save();ctx.translate(x0,y0);ctx.rotate(Math.atan2(y1-y0,x1-x0));
+    ctx.scale(Math.hypot(x1-x0,y1-y0)/44,1);
+    function fabric(color,...points){
+      ctx.beginPath();
+      for(let j=0;j<points.length;j+=2)ctx.lineTo(points[j],points[j+1]);
+      ctx.closePath();ctx.fillStyle=color;ctx.fill()
+    }
+    fabric('#080813',-9,-3,-5,-11,11,-11,16,-8,21,-10,32,-8,38,-9,40,7,30,9,12,8,7,11,-5,9,-9,5);
+    fabric('#202536',-6,-3,-4,-8,9,-9,16,-6,25,-7,34,-5,36,6,12,5,4,8,-5,6);
+    fabric('#394357',-4,-6,6,-8,16,-5,10,1,7,-4,-3,1);
+    fabric('#131723',9,5,18,-6,15,2,27,-2,19,6);
+    fabric('#91614c',-4,-8,10,-10,15,-7,6,-8);
+    if(wrist){
+      ctx.fillStyle='#0d101c';ctx.fillRect(27,-9,9,17);
+      ctx.fillStyle='#434252';ctx.fillRect(28,-6,4,4);
+      fabric('#110f1b',36,-7,47,-7,51,-2,50,5,45,8,36,6);
+      fabric('#aa6651',36,-5,46,-5,49,-2,48,4,43,6,36,4)
+    }
+    ctx.restore()
+  }
+  ctx.save();
+  sleeve(ax,ay,ex,ey,false);sleeve(ex,ey,hx,hy,true);
+  if(carrying)parcel(hx+3,hy-1);
+  ctx.fillStyle='#dc9168';ctx.fillRect(hx-5,hy-3,6,3);
+  ctx.fillStyle='#653336';ctx.fillRect(hx-4,hy,4,1);
+  ctx.restore()
+}
 function actor(t,room){
   const moving=walk>0,vale=bitmap('vale');
   if(!vale.naturalWidth)return;
@@ -289,27 +406,28 @@ function actor(t,room){
   const checking=state.chat?!inPerson&&handHeld.has(attention):showScan||selected;
   const sheet=moving?gait.draw(vale,route,walk,h/248):vale;
   const frame=!moving&&checking?5:0;
-  const cell=moving?128:256;
+  const cell=256,rows=frame===5?249:248;
   const sx=frame%3*cell,sy=Math.floor(frame/3)*cell;
   const bob=moving?0:Math.round(Math.sin(t*1.82)*.85);
   const w=Math.round(h*256/248),ox=-Math.round(w*(moving||!checking?128:129)/256);
-  let nearest=0,color='ff9766',strength=0;
-  for(const [a,b,col,r] of lightRig[room]){
-    const v=r/(100+Math.abs(a*8.32-x)+Math.abs(b*4.68-y+h*.55)*.32);
-    if(v>strength){strength=v;nearest=a*8.32;color=col}
-  }
   ctx.save();ctx.translate(x,y);
-  const sprite=()=>ctx.drawImage(sheet,sx,sy,cell,moving?124:frame===5?249:248,ox,-h+bob,w,h-bob);
+  const sprite=()=>ctx.drawImage(sheet,sx,sy,cell,rows,ox,-h+bob,w,h-bob);
   ctx.fillStyle='#070311a8';ctx.beginPath();ctx.ellipse(0,0,w*(.18+.09*Math.min(1,Math.min(walk,Math.abs(goal-px))/(h*.16))),5,0,0,7);ctx.fill();
   // Reflections fall straight down on polished surfaces. Dry rooms get contact shadows only.
   if([1,2,3,4,6,7,9,10,11,13,14,15,18,19,20].includes(room)){
-    ctx.save();ctx.transform(facing,0,(nearest-x)*.00022,-.56,0,0);
-    ctx.globalAlpha=.23;sprite();ctx.restore()
+    ctx.save();
+    if(wetStreets.has(room)&&showWeather()){
+      ctx.scale(facing,-1);wetReflection(t,sheet,sx,sy,rows,ox,w,h-bob,y)
+    }else{
+      ctx.scale(facing,-.56);ctx.globalAlpha=.23;sprite()
+    }
+    ctx.restore()
   }
+  if(room===1&&!moving&&t-lockerAt<1.69)collectParcel(t,x,y,h);
   ctx.scale(facing,1);sprite();
+  edgeLight(sheet,sx,sy,rows,room,x,y-h*.67,facing,ox,w,h-bob);
   ctx.globalCompositeOperation='lighter';
   halo(3,-h*.916+bob,'ffa62c',10,.48+.16*Math.sin(t*3));
-  halo((nearest-x)*facing>0?h*.12:-h*.12,-h*.59,color,h*.31,.11*Math.min(1,strength));
   if(!moving&&frame===5)halo(h*.16,-h*.76,'1fe9ff',h*.23,.49+.10*Math.sin(t*4));
   ctx.restore()
 }
@@ -335,7 +453,7 @@ const expressionsOnSet={
 function onSet(n,t,who){
   if(settings.reduced||!speakers[n])return;
   const [eyes,[mx,my,w],lid]=expressionsOnSet[n];
-  const talking=speakers[n][0]===who&&speakerFrame&&t-speakerFrame.start<speakerFrame.duration;
+  const speaking=speakers[n][0]===who?mouthAt(t,who):0;
   ctx.save();ctx.globalCompositeOperation='source-over';
   if((t+n*1.39)%(3.8+(n%4)*.43)<.12){
     for(let i=0;i<eyes.length;i+=2){
@@ -343,9 +461,8 @@ function onSet(n,t,who){
       ctx.fillStyle='#3d2226';ctx.fillRect(eyes[i]-2,eyes[i+1]+1,5,1)
     }
   }
-  if(talking||n===4&&!state.chat&&f('songDone')){
-    const phase=talking?t-speakerFrame.start:t;
-    const h=[0,1,2,0,2,1,0,0,1,2,0,1,0,0][Math.floor(phase*9)%14];
+  if(speaking||n===4&&!state.chat&&f('songDone')){
+    const h=speaking?Math.ceil(speaking/2):[0,1,2,0,2,1,0,0,1,2,0,1,0,0][Math.floor(t*9)%14];
     if(h){
       ctx.fillStyle='#301426';ctx.fillRect(mx-Math.floor(w/2),my,w,h);
       if(h===2){ctx.fillStyle='#ae5d58';ctx.fillRect(mx-1,my+2,3,1)}
@@ -368,13 +485,19 @@ function devices(n,t){
     for(let i=0;i<4;i++){ctx.fillStyle=i===2?'#fff5b0':'#ed9826';ctx.fillRect(338,206+i*4,[22,15,28,21][i],2)}
     if(t%1.4<.9)bulb(363,219,amber,9)
   }else if(n===1&&f('locker')){
-    // The ninth shutter has rolled up into the housing.
+    const motion=lockerMotion(t),lift=Math.round(46*motion.opening);
     ctx.fillStyle='#251419';ctx.fillRect(633,196,23,46);
     ctx.fillStyle='#412131';ctx.fillRect(635,201,19,39);
     ctx.fillStyle='#120f1b';ctx.fillRect(636,202,18,33);
     ctx.fillStyle='#a36125';ctx.fillRect(634,197,21,3);ctx.fillRect(634,238,21,2);
     ctx.fillStyle='#39d0c0';ctx.fillRect(636,201,17,1);
-    bulb(643,202,aqua,26,6)
+    if(!settings.reduced&&state.chat&&t-lockerAt<.99)parcel(645,231);
+    if(lift<46){
+      // Reuse the actual closed door texture, disappearing into the lintel.
+      ctx.drawImage(bitmap(1),633,195+lift,23,46-lift,633,196,23,46-lift);
+      ctx.fillStyle='#703012';ctx.fillRect(633,240-lift,23,2)
+    }
+    if(lift>39)bulb(643,202,aqua,26,6)
   }else if(n===2&&knows('pulse')){
     // A live trace on the clinic monitor.
     const tip=Math.floor(t*33)%45;
@@ -558,11 +681,34 @@ const expression=[
   null
 ];
 let speakerFrame=null;
+// Text-driven mouth poses at 12 fps. Both the portrait and the figure
+// pause at punctuation and hold still while waiting for the next click.
+function speechBeats(words){
+  const beats=[];
+  for(const token of words.toLowerCase().match(/[a-z0-9’]+|[.,?!…:—]/g)||[]){
+    if(/^[.,?!…:—]/.test(token)){
+      beats.push(0,0);
+      if(/[.?!…]/.test(token))beats.push(0,0);
+      continue
+    }
+    if(/^[bmp]/.test(token))beats.push(0);
+    for(const vowel of token.match(/[aeiouy]+/g)||['']){
+      beats.push(/[a]/.test(vowel)?4:/[ou]/.test(vowel)?3:2,1)
+    }
+    beats.push(0)
+  }
+  return beats
+}
+function mouthAt(time,who){
+  const face=speakerFrame;
+  if(!state.chat||settings.reduced||!face||who!==face.i||!face.canvas.isConnected)return 0;
+  return face.beats[Math.floor((time-face.start)*12)]||0
+}
 function animateFace(time){
   const face=speakerFrame;
   if(!state.chat||!face||!face.canvas.isConnected||settings.reduced)return;
-  const {canvas,i,start,base,duration}=face,dt=time-start;
-  const frame=Math.floor(dt*9);
+  const {canvas,i,start,base}=face,dt=time-start;
+  const frame=Math.floor(dt*12);
   if(face.frame===frame)return;
   face.frame=frame;
   const c=canvas.getContext('2d');
@@ -576,7 +722,7 @@ function animateFace(time){
     }else c.fillRect(96,36,8,4);
     c.globalCompositeOperation='source-over';return
   }
-  if((frame+i*7+18)%39===0){
+  if((frame+i*7+18)%52===0){
     for(const eye of pose.slice(0,2)){
       if(!eye)continue;
       const [x,y,w]=eye;
@@ -585,8 +731,7 @@ function animateFace(time){
       c.fillRect(x-w,y,3,2);c.fillRect(x+w-3,y,3,2)
     }
   }
-  if(dt>=duration)return;
-  const open=[0,2,4,0,2,0,3,1,0,0,4,1,2,0,0,0,2,4,1,0][(frame+i)%20];
+  const open=mouthAt(time,i);
   if(!open)return;
   const [x,y,w]=pose[2];
   c.fillStyle='#321423';c.fillRect(x-w+3,y,w*2-6,open);
@@ -600,7 +745,7 @@ function startPortrait(canvas,i,atlas){
   canvas.getContext('2d').drawImage(base,0,0);
   if(canvas.isConnected&&state.chat){
     const words=state.chat.lines[state.chat.index][1];
-    speakerFrame={canvas,i,base,start:elapsed,duration:Math.min(5.1,words.length*.047)}
+    speakerFrame={canvas,i,base,start:elapsed,beats:speechBeats(words)}
   }
 }
 function drawFrame(ms){

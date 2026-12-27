@@ -54,7 +54,7 @@ function place(x,y,a,fn){c.save();c.translate(x,y);c.rotate(a);fn();c.restore()}
 function source(im,...p){
   c.save();c.beginPath();for(let i=0;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);c.closePath();c.clip();c.drawImage(im,0,0);c.restore()
 }
-function leg(near,boot,bob,weight){
+function leg(im,near,boot,bob,weight){
   const {x,y,tilt}=boot,hip=126+(near?-1:1)*(9-6*weight),belt=119+bob;
   const dx=x-hip,dy=y-belt,dist=Math.hypot(dx,dy);
   // Soften the transition to full extension so the knee never snaps straight.
@@ -65,7 +65,7 @@ function leg(near,boot,bob,weight){
   function segment(a,b,d,e,thigh){
     place(a,b,-Math.atan2(d-a,e-b),()=>{
       const L=Math.hypot(d-a,e-b);
-      c.scale(1,L/60);
+      c.scale(thigh?1:.81,L/60);
       poly(ink,-15,-9,14,-9,15,29,12,46,15,54,10,68,-11,68,-14,57,-12,49);
       poly(shade,-11,-5,11,-4,10,37,8,50,12,57,9,62,-8,64,-10,57,-7,51,-11,43);
       poly(lit,-9,2,6,3,7,30,-5,43,9,38,8,43,-6,51,3,54,-8,60,-10,56,-8,46);
@@ -81,6 +81,12 @@ function leg(near,boot,bob,weight){
   }
   segment(hip,belt,kx,ky,true);segment(kx,ky,x,y,false);
   place(x,y,tilt,()=>{
+    // Keep the laces, toe and cuff of the resting sprite on the leading leg.
+    if(near){
+      c.translate(-113,-232);
+      source(im,101,214,121,214,121,229,126,235,137,239,139,248,99,248);
+      return
+    }
     poly(ink,-11,-18,9,-18,10,-8,17,-2,24,0,27,6,27,15,-11,15,-12,5);
     poly(lit,-8,-14,7,-15,6,-6,15,0,22,2,24,7,5,7,-1,3,-8,2);
     poly('#12131e',-5,-14,7,-12,8,-6,17,1,7,2,3,-2,-6,-2);
@@ -91,16 +97,17 @@ function leg(near,boot,bob,weight){
 }
 function draw(im,path,distance,scale){
   if(!canvas){
-    canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+    canvas=document.createElement('canvas');canvas.width=canvas.height=256;
     c=canvas.getContext('2d');c.imageSmoothingEnabled=false
   }
-  c.clearRect(0,0,128,128);
+  c.clearRect(0,0,256,256);
   const s=progress(path,distance),n=path.length-1;
   const weight=ease(Math.min(s,n-s)/.52)*unit(path[n]/(88*scale*n));
   const phase=s+1.5,cos=weight*Math.cos(phase*Math.PI-.14),sin=weight*Math.sin(phase*Math.PI);
-  const bob=weight*1.65*Math.cos(phase*2*Math.PI-.72);
-  c.save();c.scale(.5,.5);
-  const tail=96-16*weight+4*sin+2*cos;
+  // Lowest just after heel contact, highest as the other leg passes.
+  const bob=weight*1.6*Math.cos(phase*2*Math.PI-.72);
+  c.save();
+  const tail=98-16*weight+4*sin+2*cos;
   // Back panel and opposite arm behind the legs.
   poly(ink,109,91,144,99,150,129,140+13*cos,179,98,174,tail-5,181);
   poly('#17222d',135,106,144,118,139+13*cos,172,124,165);
@@ -122,13 +129,16 @@ function draw(im,path,distance,scale){
           poly('#171f2a',-7,1,7,1,7,30,-6,32);
           poly(blue,7,0,9,6,8,31,6,28);
           poly('#82514a',-5,36,6,35,9,45,5,51,-3,50,-5,46);
-          poly('#c98a67',1,37,6,36,7,45,4,44)
+          poly('#c98a67',1,37,6,36,7,45,4,44);
+          poly(ink,-8,30,9,28,10,35,-7,37);
+          poly('#334153',-6,31,6,30,6,33,-5,34);
+          for(let x=-3;x<=3;x+=3)poly('#4d3037',x,45,x+1,47,x+1,51,x,50)
         }
       })
     })
   }
   c.save();c.globalAlpha=weight;arm(false);c.restore();
-  for(const near of [false,true])leg(near,foot(path,s,distance,scale,near),bob,weight);
+  for(const near of [false,true])leg(im,near,foot(path,s,distance,scale,near),bob,weight);
   c.save();c.translate(0,bob);
   // Split overcoat, with delayed motion in the weighted lower edge.
   const hem=146-16*weight+6*cos-3*sin;
@@ -140,9 +150,11 @@ function draw(im,path,distance,scale){
   poly('#b35654',104,103,107,105,98,142,tail+2,180,tail-4,178,94,140);
   poly('#e89175',104,112,103,124,94,149,97,135);
   poly('#476372',146,109,147,111,hem-2,182,hem-4,182);
+  // A small forward weight shift follows acceleration without tilting the feet.
+  c.translate(2*weight,0);
   source(im,96,0,159,0,157,110,141,108,137,104,106,104,109,62,97,53);
   c.restore();
-  place(114,55+bob,.305*cos+.046*weight,()=>{
+  place(114+2*weight,55+bob,.305*cos+.046*weight,()=>{
     c.translate(-114,-55);source(im,96,59,105,49,114,45,122,53,124,77,122,89,110,96,99,87,97,68)
   });
   arm(true);c.restore();

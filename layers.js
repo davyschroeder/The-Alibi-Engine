@@ -41,18 +41,19 @@ function stroke(c,x,y,u,v,col,size=1){
 function oval(c,x,y,w,h,col){
   c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
 }
-let engaged=0,animationTick=0,taken=null;
-function resetLayers(){engaged=0;animationTick=enteredAt=elapsed;taken=null;raisedAt=doorsAt=printAt=-10}
+let engaged=0,emphasis=0,animationTick=0,taken=null,lockerAt=-10;
+function resetLayers(){emphasis=engaged=0;animationTick=enteredAt=elapsed;taken=null;raisedAt=doorsAt=printAt=lockerAt=-10}
 function poseFor(n,t){
   const [,x]=speakers[n],who=state.chat?.lines[state.chat.index]?.[0];
-  const talking=speakers[n][0]===who;
+  const talking=speakers[n][0]===who&&mouthAt(t,who)>0;
   // Ease between the work cycle and the conversation, including interruptions.
   const attentive=state.chat?.lines.some(([id])=>id===speakers[n][0])||
     (!state.chat&&Math.abs(x-px)<156&&tracking);
   const dt=Math.max(0,Math.min(.1,t-animationTick));animationTick=t;
   engaged+=(Number(!!attentive)-engaged)*(1-Math.exp(-dt*5));
   const idle=1-engaged,beat=Math.sin(t*2.7+n),slow=Math.sin(t*1.52+n);
-  const nod=talking?.049*Math.sin(t*7.7)+.024*Math.sin(t*3.1):0;
+  emphasis+=(Number(talking)-emphasis)*(1-Math.exp(-dt*7));
+  const nod=emphasis*.042*Math.sin(t*5.2);
   let head=.047*slow+nod,sway=beat*.36+slow*.62,arm=beat*.06,reach=0,lift=0;
   switch(n){
     case 1: // Stir the stock, then raise the chopsticks.
@@ -194,6 +195,7 @@ function liftObject(key){
   if(key==='ride')doorsAt=elapsed;
   if(key==='printed')printAt=elapsed;
   if(settings.reduced)return;
+  if(key==='locker')lockerAt=elapsed;
   for(const [id] of areas[state.room]){
     const ref=loose[id];
     if(ref?.[0]===key){taken={start:elapsed,ref};return}
