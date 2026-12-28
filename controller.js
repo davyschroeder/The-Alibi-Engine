@@ -12,12 +12,12 @@ function controllerGuide(){
     ['LT RT  /  L2 R2','Map and casebook. Switch casebook tabs or inventory items.'],
     ['Right stick','Scroll long pages or move the inspection lens.'],
     ['Start  /  Options','Pause or resume exploration.'],
-    ['View  /  Create','Show this guide when exploring or at the title screen.']
+    ['View  /  Create','Show this guide at the title or in a room.']
   ];
   panel('padguide','Controller','Field manual   /   Gamepad',
-    msg('Connect a controller and press a button with this tab active. With Reduce motion on, the left stick selects targets too.','note')+
-    '<div class="bindings">'+rows.map(([key,label])=>'<b>'+key+'</b><span>'+label+'</span>').join('')+'</div>'+
-    actions(btn('close','Back','action primary')),'',modal)
+    msg('Press any controller button to start. With Reduce motion on, the left stick selects targets.','note')+
+    '<div class="bindings">'+rows.map(([key,label])=>'<b>'+key+'</b><span>'+label+'</span>').join('')+'</div>',
+    'wide',modal)
 }
 
 (()=>{

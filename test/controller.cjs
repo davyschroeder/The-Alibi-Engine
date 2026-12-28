@@ -73,7 +73,9 @@ async function play(){
   };
   await frame();
   p.axes[0]=.14;await frame();assert(!focused(),'Drift');
-  p.axes[0]=0;await tap(8);await shot('guide');await tap(1);
+  p.axes[0]=0;await tap(8);await shot('guide');
+  assert(el('.bindings')&&el('.body').scrollTop===0,'Guide must open at the first row');
+  await tap(1);
   assert(id(focused())==='new','Title');
   await shot('title');
   await tap(13);assert(id(focused())==='settings','D-pad down');

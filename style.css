@@ -408,11 +408,11 @@ button.pinned:hover{background:#fff0d6;color:#420c0b}
 @media (hover:none){.castIntro .portrait{width:7cqw;height:7cqw}.roleSample .portrait{width:6cqw;height:6cqw}}
 
 /* Controller prompts only occupy space while the controller is in use. */
-.bindings{display:grid;grid-template-columns:16cqw 1fr;margin:.9cqw 0;line-height:1.26}
-.bindings>*{padding:.51cqw 0;border-bottom:1px solid #263448}
+.bindings{display:grid;grid-template-columns:19cqw 1fr;margin:.9cqw 0 0;line-height:1.26}
+.bindings>*{padding:.35cqw 0;border-bottom:1px solid #263448}
 .bindings b{color:var(--ice)}
 .padTips{display:none}
-.gamepad{cursor:none}
+.gamepad,.gamepad #touch{cursor:none}
 .gamepad button,.gamepad input,.gamepad .lightbox{cursor:none}
 .gamepad .menu[data-controls]:after{
   content:attr(data-controls);position:absolute;bottom:5.5%;left:50%;transform:translateX(-50%);
