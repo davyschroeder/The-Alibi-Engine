@@ -18,7 +18,7 @@ const sound = (() => {
     osc.connect(vol);osc.start(t);osc.stop(t+d+.03);
   }
   // Room-specific stereo beds crossfade independently of the displays.
-  const quay=[9,10,11,21],underground=[6,7,11,20],machines=[2,6,7,12,16,18,22,23];
+  const quay=[9,10,11,21,29,30],underground=[6,7,11,20,27,31],machines=[2,6,7,12,16,18,22,23,24,26,31];
   let bed,bedNodes=[],nextWeather=0,nextRoom=0,nextDetail=0,lastStorm=-Infinity;
   function pan(bus,x){
     if(!ac.createStereoPanner)return bus;
@@ -72,7 +72,7 @@ const sound = (() => {
     const field=weather.fields[place],exposed=place<0||field?.near;
     if(quay.includes(place))recorded('harbor',.80);
     if(underground.includes(place))recorded('reactor',place===7? .95:.50);
-    if(field||place<0){
+    if(field||place<0||[24,25,28,29,30].includes(place)){
       recorded('canopy',exposed? .92:.39,true,exposed?0:1450);
       for(const x of [-.68,.68]){
         layer(exposed?690:360,'lowpass',exposed? .12:.049,x);

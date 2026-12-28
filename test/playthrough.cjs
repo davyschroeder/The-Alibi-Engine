@@ -12,7 +12,7 @@ function element(id){
 const saves=new Map();
 const sandbox={console,assert,Image:class {},window:{addEventListener:noop},document:{addEventListener:noop,querySelector:element,querySelectorAll:()=>[]},matchMedia:()=>({matches:false}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v)}};
 const game=vm.createContext(sandbox);
-for(const file of ['audio','recordings','voicepack','voices','weather','layers','gait','art','case','inspection','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
+for(const file of ['audio','recordings','voicepack','voices','weather','layers','gait','art','night','case','inspection','streets','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
 // Validate the real scripts against the published ranges, even on a silent CI host.
 const pack=vm.runInContext('recordings',game);
 const seen=new Set(),crypto=require('node:crypto');
@@ -70,12 +70,13 @@ function exercise(){
     cmd('book');cmd('tab:deduce');cmd('link:'+i);cmd('pair:'+a);cmd('pair:'+b);cmd('match');skip();
     assert.ok(f('link'+i))
   }
-  assert.equal(areas.length,24);assert.equal(places.length,24);assert.equal(lightRig.length,24);
+  assert.equal(areas.length,32);assert.equal(places.length,32);assert.equal(lightRig.length,32);
   assert.equal(new Set(areas.flat().map(a=>a[0])).size,areas.flat().length);
   for(const [id,,x,y] of areas.flat()){
     assert.ok(x>0&&x<100&&y>0&&y<91,id)
   }
-  cmd('settings');cmd('close');cmd('new');skip();spot('phone','why','signed','hired');spot('pc');
+  cmd('settings');cmd('close');cmd('new');skip();assert.deepEqual(state.opened,[0]);spot('phone','why','signed','hired');spot('pc');
+  assert.deepEqual(state.opened.filter(k=>k<24),[0,1]);
   cmd('pause');cmd('slots');cmd('save:1');cmd('close');cmd('title');cmd('load');cmd('load:1');
   assert.ok(knows('death'));
   spot('wall');go(1);spot('len');go(18);spot('wash');go(1);spot('len');
@@ -104,7 +105,7 @@ function exercise(){
   go(23);cmd('item:plate');spot('press','openPress');go(15);cmd('item:writ');spot('rin','cycle');
   go(14);spot('voss','body','accept');spot('lap');
   go(13);spot('stand');inputs(7,6,7,1);go(6);cmd('item:root');spot('vault','halo');
-  assert.equal(state.visited.length,24);assert.equal(state.opened.length,24);
+  assert.equal(state.visited.length,24);assert.equal(state.opened.length,32);
   assert.equal(state.proof.length,Object.keys(evidence).length);
   for(const tab of ['leads','evidence','deduce','jobs','log']){cmd('book');cmd('tab:'+tab);cmd('close')}
   for(const end of ['dark','chorus','pact','air']){
@@ -142,6 +143,24 @@ function exercise(){
   }
   console.log('PASS three interviews in two orders, six objections, the recording, reload, two personal outcomes and witness epilogue.');
 
+  begin(JSON.parse(JSON.stringify(finalState)));
+  const enter=parent=>{go(parent);cmd('inside')};
+  for(const [parent,n,i] of [[0,24,3],[1,25,3],[2,26,1],[3,27,2],[4,28,0],[10,29,3],[21,30,3]]){
+    enter(parent);assert.equal(state.room,n);spot('detail'+n+'_'+i);
+    cmd('map');assert.equal(state.room,parent)
+  }
+  enter(0);spot('detail24_0');inputs('02','OK');assert.ok(!f('wired'));
+  cmd('close');begin(read('auto'));spot('detail24_0');assert.equal(minigame.value,'2--');
+  inputs('10','21','OK');assert.ok(f('wired'));cmd('map');
+  enter(6);spot('detail31_1');inputs('01','12','20','OK');assert.ok(f('dispatch'));
+  const ready=read('auto');
+  for(const choice of ['airCalls','sealCalls']){
+    begin(JSON.parse(JSON.stringify(ready)));spot('detail31_2',choice);
+    assert.ok(f(choice));cmd('map');go(7);spot('core');cmd('confirm:air');cmd('end:air');
+    assert.ok(ui.innerHTML.includes(lineScenes[choice==='airCalls'?'publicEnd':'privateEnd'][0]));
+    cmd('revisit')
+  }
+  console.log('PASS Night Line entrances, exits, incomplete circuit, reload, two puzzles and both epilogues.');
   assert.equal(stages.length,places.length);
   let probes=0;
   settings.instant=false;
@@ -167,7 +186,7 @@ function exercise(){
       probes++
     }
   }
-  assert.equal(probes,99);
+  assert.equal(probes,179);
   begin(fresh());const frames=new Set();
   approach(635);let duration=0;
   while(px!==goal){
@@ -231,7 +250,7 @@ function exercise(){
   settings.instant=true;
   // A new game must not reveal the caller before Silas answers.
   begin(fresh());cmd('book');assert.doesNotMatch(ui.innerHTML,/Mira|dead engineer/);cmd('close');
-  spot('phone','signed','why','hired');spot('pc');go(18);spot('wash');go(1);
+  spot('phone','signed','why','hired');spot('pc');go(1);spot('len');go(18);spot('wash');go(1);
   cmd('item:letter');spot('len');assert.ok(f('letterDone')&&!got('letter'));
   // Old saves had no puzzle drafts. Reopen a lock, reload and verify that
   // an extra key cannot erase its four digits.

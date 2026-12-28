@@ -60,7 +60,7 @@ async function check(){
       }
       return [decoded,Math.round(duration)]
     });
-    assert.equal(count,downloads);assert.equal(summary[0],494);
+    assert.equal(count,downloads);assert.equal(summary[0],622);
     await press('voicepack');await press('voicemode:remove');
     await p.getByText('Downloaded voices removed.').waitFor();
     assert.equal(await p.evaluate(()=>caches.has('alibi-voices-v1')),false);

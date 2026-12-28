@@ -465,3 +465,55 @@ button.pinned:hover{background:#fff0d6;color:#420c0b}
 }
 #padAudio{position:absolute;z-index:10;top:1.55cqw;left:50%;transform:translateX(-50%);padding:.52cqw 1cqw;font-size:1.18cqw;font-weight:bold;color:var(--gold);background:#100e18;border:1px solid #aa7348;cursor:pointer}
 #stage:has(.prompt,.castModes) #padAudio{top:auto;bottom:.65cqw}
+
+/* Street exits are part of the stage. Cyan passages stay in the building. */
+.streetSign{position:absolute;top:82.6%;transform:translate(-50%,-50%);z-index:4;min-height:3.75cqw;padding:0 .88cqw;
+ background:#0b0c14ed;color:#ffe3a2;border:1px solid #e5a749;border-left:.3cqw solid #ffbd55;
+ font-size:1.13cqw;font-weight:bold;letter-spacing:.025em;white-space:nowrap;box-shadow:0 .25cqw .8cqw #0009}
+.streetSign.sideSign{color:#8ef4ef;border-color:#4bcabb;border-left-width:1px;border-right-width:.3cqw}
+.streetSign:hover,.streetSign.padFocus{background:#164044;color:#fff}
+.streetSign.unread:after{content:'';position:absolute;right:-.23cqw;top:-.25cqw;width:.57cqw;height:.57cqw;transform:rotate(45deg);background:#ff6556;box-shadow:0 0 .45cqw #ff3226}
+#stage:has(.reveal) .streetSign{opacity:.83}
+#stage:has(.streetSign) #focus{max-width:57%;overflow:hidden;text-overflow:ellipsis}
+#stage:has(.reveal) .spot .tag{pointer-events:none}
+.atlas,.cityArt,.cityShade,.atlas .mapgrid,.atlas .roads{position:absolute;inset:0;width:100%;height:100%;overflow:hidden}
+.atlas{background:#081224;isolation:isolate}
+.cityArt{object-fit:cover;filter:saturate(.91) brightness(.77)}
+.cityShade{background:linear-gradient(#050913e8 0%,transparent 23% 72%,#050913e8 100%),radial-gradient(ellipse at center,transparent,#05071752)}
+.atlas header,.atlas footer{display:flex;align-items:center;gap:1.3cqw;position:absolute;left:0;right:0;padding:1.14cqw 2cqw;z-index:3;pointer-events:none;text-shadow:0 .12cqw .1cqw #000}
+.atlas header{top:0;background:linear-gradient(#060b17ea,transparent)}
+.atlas header button{pointer-events:auto}
+.atlas header strong{font-size:1.74cqw}
+.atlasCount{margin-left:auto;color:#ffdea4;font-weight:bold;font-size:1.25cqw}
+.atlas footer{bottom:0;background:#050914eb;border-top:1px solid #495569;justify-content:space-between;font-size:1.22cqw;min-height:4.7cqw}
+.atlas footer span{color:var(--ice);white-space:nowrap}
+.atlas footer em{color:var(--gold);font-style:normal}
+.atlas .roads{stroke:#94dfeaa6;stroke-width:2.6;fill:none;stroke-dasharray:3 6;stroke-linecap:round;filter:drop-shadow(0 1px 2px #030816)}
+#pathLight,#pathTrace{stroke-dasharray:none;stroke:#040617;stroke-width:7;opacity:.82}
+#pathTrace{stroke:#ffcd70;stroke-width:3.5;opacity:1}
+#traveller{fill:white;stroke-width:4;stroke:#ff613d;stroke-dasharray:none;filter:drop-shadow(0 0 5px #ff774a)}
+.atlas .mapgrid{display:block}
+.pin{position:absolute;transform:translate(-50%,-50%);min-height:3.1cqw;gap:.45cqw;background:#080e1bf0;color:#e0e9fa;border:1px solid #7d93aa;
+ padding:.42cqw .63cqw;white-space:nowrap;font-size:1.18cqw;font-weight:bold;box-shadow:0 .17cqw .3cqw #000b}
+.pin i{width:.68cqw;height:.68cqw;transform:rotate(45deg);background:#a7bacd}
+.pin b{color:var(--ice);font-size:1.4cqw}
+.pin.here{color:#061720;background:var(--ice);border-color:#aef7ee}
+.pin.here i{background:#072d36}.pin.here b{color:#104052}
+.pin.fresh,.pin.lead{border-color:var(--gold);color:#ffe0a2}.pin.fresh i,.pin.lead i{background:var(--gold)}
+.pin.lead i{box-shadow:0 0 .6cqw .17cqw #ff732b}
+.pin:hover,.pin:focus-visible,.gamepad .atlas .pin.padFocus{color:#07141a;background:#ffe4a0;outline:2px solid #fff4d9;outline-offset:.15cqw;z-index:4}
+.pin:hover b,.pin:focus-visible b,.gamepad .pin.padFocus b{color:#063239}
+.patchBoard{display:grid;gap:.66cqw;padding:1.3cqw 0}
+.patchRow{display:grid;grid-template-columns:1.1fr repeat(3,1fr);align-items:center;gap:.62cqw;font-size:1.18cqw}
+.patchJack{background:#152339;min-height:3.75cqw;border:1px solid #4d6277;justify-content:center;gap:.45cqw;padding:.16cqw}
+.patchJack:before{content:'';height:.74cqw;width:.74cqw;border-radius:50%;background:#030712;box-shadow:0 0 0 1px #8ea5be}
+.patchJack.linked{color:#ffe2ab;border-color:#ffc572;background:#492c1d}
+.patchJack.linked:before{background:#ffbd55;box-shadow:0 0 .6cqw #ff7528}
+@media (hover:none){
+ .pin{min-height:3.7cqw;font-size:1.39cqw}
+ .streetSign{min-height:4.1cqw;font-size:1.34cqw}
+ .atlas footer,.atlasCount,.patchRow{font-size:1.37cqw}
+ .patchRow{grid-template-columns:1fr repeat(3,1.3fr)}
+}
+.options:has(button:nth-child(6)){gap:.3cqw}
+.options:has(button:nth-child(6)) button{min-height:3.1cqw}

@@ -141,7 +141,7 @@ function exercisePage(){
       if(!scene.width)throw Error('Missing still '+n)
     }
   }
-  const preload=['weather','rain','cast','vale','layers','machinery','portraits',...artwork.map((_,i)=>printId(i)),...Array.from({length:24},(_,i)=>i)].map(n=>bitmap(n));
+  const preload=['weather','rain','cast','vale','layers','machinery','portraits',...artwork.map((_,i)=>printId(i)),...Array.from({length:32},(_,i)=>i)].map(n=>bitmap(n));
   for(const image of preload){image.hidden=true;document.body.appendChild(image)}
   const check=()=>{
     try{
@@ -157,7 +157,7 @@ function exercisePage(){
       for(let i=0;i<3;i++)click('advance');
       click('answer:hired');click('advance');click('advance');
       click('spot:pc');for(let i=0;i<4;i++)click('advance');
-      click('map');requireVisible('.place .thumb');click('go:1');
+      click('map');requireVisible('.atlas .pin');click('go:1');
       click('spot:len');for(let i=0;i<3;i++)click('advance');click('answer:close');
       click('spot:locker');for(const v of [0,0,1,7,'OK'])click('play:'+v);
       click('advance');click('advance');click('bag');click('inspect:stub');

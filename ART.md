@@ -1,6 +1,10 @@
-# Artwork and source prompts
+# Artwork and source prompts.
 
 The original raster artwork was generated for this project with OpenAI’s built-in image generator. Each environment sheet is split into four WebP files in reading order. Portrait sheets are sampled on a 3 × 3 grid. The transparent detective sprite sheet uses 3 columns and 2 rows. The title, item icons, atmospheric effects, lighting and lettering are rendered at runtime.
+
+## The Night Line.
+
+A new overhead painting in assets/vesper.webp places the river, rail lines and civic district under the interactive map. Labels and routes are rendered at runtime so addresses stay hidden until discovered. Eight new pixel-art interiors in assets/24.webp through assets/31.webp share the amber lights and cool shadows of the street scenes. The exchange indicators, kitchen steam and pilot house beacon are tied to the scene and motion preferences. The desktop icon uses the red ring of Vesper City in six sizes.
 
 ## Live stage assets.
 

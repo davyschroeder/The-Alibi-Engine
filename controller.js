@@ -9,7 +9,8 @@ function controllerGuide(){
     ['X  /  □','Scan the room, replay dialogue or use the inspected item.'],
     ['Y  /  △','Open or close inventory.'],
     ['LB RB  /  L1 R1','Cycle through targets or controls in order.'],
-    ['LT RT  /  L2 R2','Map and casebook. Switch casebook tabs or inventory items.'],
+    ['LT RT  /  L2 R2','Walk out or open casebook. Cycle tabs or items inside.'],
+    ['Press left stick','Enter the side room marked by a cyan sign.'],
     ['Right stick','Scroll long pages or move the inspection lens.'],
     ['Start  /  Options','Pause or resume exploration.'],
     ['View  /  Create','Show this guide at the title or in a room.']
@@ -22,8 +23,8 @@ function controllerGuide(){
 
 (()=>{
   if(typeof navigator==='undefined'||!navigator.getGamepads)return;
-  const faces=['A','B','X','Y','LB','RB','LT','RT','View','Start'];
-  const sony=['×','○','□','△','L1','R1','L2','R2','Create','Options'];
+  const faces=['A','B','X','Y','LB','RB','LT','RT','View','Start','LS'];
+  const sony=['×','○','□','△','L1','R1','L2','R2','Create','Options','L3'];
   let keys=faces,active=false,current=null,scene='',walking=false,previous=0;
   let index=-1,repeat='',next=0,blocked=false,neutral=false;
   const states=new Map();
@@ -74,7 +75,7 @@ function controllerGuide(){
   function decorate(){
     const mark=(where,n)=>{const b=stage.querySelector(where);if(b)b.dataset.pad=keys[n]};
     if(field()){
-      for(const [id,n] of [['scan',2],['bag',3],['map',6],['book',7]])mark('#hud [data-a="'+id+'"]',n);
+      for(const [id,n] of [['scan',2],['bag',3],['map',6],['inside',10],['book',7]])mark('#hud [data-a="'+id+'"]',n);
       const bag=$('.bottom .bag');
       if(bag&&!bag.querySelector('.padTips')){
         const hints=document.createElement('span');hints.className='padTips';
@@ -163,7 +164,7 @@ function controllerGuide(){
   }
   function trigger(side){
     if(field()){command(side<0?'map':'book');return}
-    if(modal==='map'){command(side<0?'close':'book');return}
+    if(modal==='map'){command('close');return}
     if(modal==='book'){
       const tabs=list(ui,'.tabs button');
       adjacent(tabs,ui.querySelector('.tab.on'),side)?.click();return
@@ -204,7 +205,8 @@ function controllerGuide(){
     else if(n===8){
       if(modal==='padguide')command('close');
       else if(!modal||modal==='pause')command('padguide')
-    }else if(n===9){
+    }else if(n===10&&field()&&$('#hud [data-a=inside]'))command('inside');
+    else if(n===9){
       if(field())command('pause');else if(modal==='pause')command('close')
     }
   }
@@ -226,7 +228,7 @@ function controllerGuide(){
     const axis=i=>Math.abs(pad.axes[i]||0)>.24?pad.axes[i]:0;
     let x=axis(0),y=axis(1);
     const rx=axis(2),ry=axis(3);
-    const press=down.findIndex((v,i)=>i<10&&v&&!old[i]);
+    const press=down.findIndex((v,i)=>i<11&&v&&!old[i]);
     let dx=Number(!!down[15])-Number(!!down[14]),dy=Number(!!down[13])-Number(!!down[12]);
     if(blocked){
       if(!down.some(Boolean)&&!x&&!y&&!rx&&!ry)blocked=false;

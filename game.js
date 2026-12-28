@@ -86,6 +86,7 @@ function checkpoint(){
   }
 }
 function refresh(){
+  if(!titleMode)syncRooms();
   checkpoint();
   if(!titleMode){
     if(state.end){endScreen();return}
@@ -110,6 +111,7 @@ function title(){
   commands.push(['new','New Game']);
   if([1,2,3].some(i=>read('slot'+i)))commands.push(['load','Load Game']);
   commands.push(['settings','Settings'],['credits','Credits']);
+  if(window.vesperPC)commands.push(['quit','Quit']);
   ui.innerHTML=`<section class="absolute menu" aria-label="The Alibi Engine">
     <canvas class="logo" width="212" height="107" role="img" aria-label="The Alibi Engine"></canvas>
     <div class="options" style="${commands.length>4?'top:52.5%':''}">${commands.map(([a,t])=>btn(a,'<canvas></canvas>','',`aria-label="${t}"`)).join('')}</div>
@@ -126,6 +128,7 @@ function begin(data){
   if(voicePack.ask(data))return;
   voices.stop();
   stage.classList.add('playing');state=data||fresh();state.drafts??={};minigame=null;back='';announce=[];titleMode=false;modal='';ui.innerHTML='';showScan=false;selected='';message('');pair=[];deduction=-1;
+  syncRooms();
   resetActor();
   if(Number.isFinite(state.pose?.x)){
     px=goal=reachable(state.room,state.pose.x);dir=state.pose.dir===-1?-1:1;
@@ -141,13 +144,13 @@ function travel(n){
 }
 function displayHUD(){
   const n=state.room,chapter=actNo(),hasHud=!state.chat&&!state.end;
-  stage.classList.toggle('lowFloor',n>=22);
+  stage.classList.toggle('lowFloor',n===22||n===23);
   if(!hasHud){hud.innerHTML=spots.innerHTML='';return}
   leadKeys=new Set(settings.markers?steps().map(s=>s[0]):[]);
   const oldScroll=$('.bag')?.scrollLeft||0;
   hud.innerHTML=`<div class="top"><div class="location"><div class="micro">${clocks[chapter]} &nbsp; / &nbsp; ACT 0${chapter}</div><strong>${places[n]}</strong></div>
-    ${optionalAction()}${row(btn('book',icon('file')+'Casebook','tool'+(state.newProof?' badge':''))+btn('map',icon('map')+'Map','tool'+(state.newMap?' badge':''))+sym('pause','menu','Pause menu'))}</div>
-    <div id="focus"></div>
+    ${optionalAction()}${row(btn('book',icon('file')+'Casebook','tool'+(state.newProof?' badge':''))+sym('pause','menu','Pause menu'))}</div>
+    ${streetSigns()}<div id="focus"></div>
     <div class="bottom">${sym('bag','bag','Inspect inventory')}
     <div class="bag">${state.bag.map(k=>btn('item:'+k,itemPic(k),'slot'+(selected===k?' chosen':''),`aria-label="${items[k][0]}" data-tip="${items[k][0]}"`)).join('')}${'<div class="slot empty"></div>'.repeat(Math.max(0,7-state.bag.length))}</div>
     ${selected?btn('inspect:'+selected,icon('lens')+'Inspect','tool inspectHeld'):''}
@@ -160,6 +163,7 @@ function displayHUD(){
     return btn('spot:'+id,`<span class="dot"></span><span class="tag" style="${lift}transform:translateX(${Math.max(-2,Math.min(2,x<10?2:x>90?-2:0))}cqw)">${label}</span>`,'spot '+(lead?'lead':state.seen[id]?'done':'look'),`style="left:${sx}%;top:${sy}%;width:${w}%;height:${h}%" aria-label="${label}" data-tip="${label}"`)
   }).join('');
   hud.inert=spots.inert=!!modal;
+  if(showScan)arrangeLabels();
   focusText()
 }
 function focusText(name='',slot=''){
@@ -219,7 +223,7 @@ function advance(pick){
     if(pick){
       const reply=q.choices.find(e=>e[1]===pick)[0];
       state.history.push([0,reply]);
-      if(/\?$|^(I’ll|Thanks,|Tell me|Let me|Name Mira|Keep the witnesses)/.test(reply))spokenChoice=reply
+      if(/\?$|^(I’ll|Thanks,|Tell me|Let me|Name Mira|Keep the witnesses|Send the calls|Let Kit)/.test(reply))spokenChoice=reply
     }
     state.chat=null;modal='';ui.innerHTML='';if(pick||q.after)act(pick||q.after);
     if(spokenChoice&&!state.chat){voices.readLines([[0,spokenChoice]]);spokenChoice=''}
@@ -257,6 +261,7 @@ function panel(key,titleText,sub,content,size='',backTo=''){
   paintArt();watchScroll()
 }
 function dismiss(){
+  if(modal==='map')cancelTrip();
   if(modal==='voicepack')voicePack.cancel();
   if(modal!=='dialog')voices.stop();
   if(modal==='dialog'){advance();return}
@@ -273,7 +278,7 @@ function openPanel(key){
   switch(key){
   case 'pause':
     panel(key,'Investigation paused','ACT 0'+actNo()+' / '+chapters[actNo()],
-      tip(steps()[0][1])+`<div class="split">${[['close','Resume'],['slots','Save & load'],['settings','Settings'],['help','How to play'],['full','Fullscreen'],['title','Main menu']].map(([k,t],i)=>btn(k,t,'action'+(i?'':' primary'))).join('')}</div><div class="line"></div>${msg(canStore?'Progress saved automatically on this device.':'Storage unavailable. Saves last only in this tab.','note')}`,'small');break;
+      tip(steps()[0][1])+`<div class="split">${[['close','Resume'],['slots','Save & load'],['settings','Settings'],['help','How to play'],['full','Fullscreen'],['title','Main menu'],...(window.vesperPC?[['quit','Quit to desktop']]:[])].map(([k,t],i)=>btn(k,t,'action'+(i?'':' primary'))).join('')}</div><div class="line"></div>${msg(canStore?'Progress saved automatically on this device.':'Storage unavailable. Saves last only in this tab.','note')}`,'small');break;
   case 'settings':
     panel(key,'Settings','The Alibi Engine',
       actions(btn('voicepack','English voices · '+({cast:'Cast',device:'Device',off:'Off'}[settings.voiceMode]||'Choose'),'action primary')+btn('cast','Voice cast')+btn('padguide','Controller'))+
@@ -290,8 +295,8 @@ function openPanel(key){
     panel(key,'How to play','Field manual',
       msg('Click or tap to walk and investigate. A pulsing gold diamond marks an active lead. Scan reveals every target in the room.')+
       msg('Open the bag with I or right-click an item to inspect it. Tap the picture to zoom. On the bottom bar, select an item and then a target or a second item. Select it again to put it away.')+
-      msg('Travel on the map. In the casebook, follow leads, review conversations and link pairs of evidence. Interviews let you present a record to a witness. Time moves with the story. You can always return.')+
-      '<div class="line"></div>'+msg('M  Map  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
+      msg('Walk to a street sign to reach the city. Inside a building, follow the return sign first. New addresses appear as you investigate. In the casebook, follow leads, review conversations and link pairs of evidence. Interviews let you present a record to a witness. Time moves with the story. You can always return.')+
+      '<div class="line"></div>'+msg('M  Street exit  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
       msg('Tab through targets. Enter selects. Space advances dialogue. R replays the line. Choose voices under Settings → Voice cast. Number keys select replies. F toggles fullscreen.','note')+actions(btn('padguide','Controller')+btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
   case 'new':
     panel(key,'Start a new case?','New game',msg('Your autosave will be replaced. Manual saves and discovered endings stay on this device.')+actions(btn('start','Start over','action primary')+btn('close','Cancel')),'small');break;
@@ -301,21 +306,11 @@ function openPanel(key){
       return `<div class="card row between"><div><div class="micro">Slot 0${i}</div>${s?places[s.room]+' · '+s.proof.length+' clues':'Empty'}</div>${row((titleMode?'':btn('save:'+i,'Save'))+(s?btn('load:'+i,'Load','action primary'):''))}</div>`
     }).join('<div style="height:.5cqw"></div>');
     panel(key,titleMode?'Load game':'Save & load','Local records',rows,'small',parent);break}
-  case 'map':{
-    state.newMap=false;checkpoint();
-    const targets=steps().map(s=>spotIndex[s[0]]?.[0]),order=[0,1,18,16,17,2,3,20,22,4,5,12,8,9,10,21,11,19,6,23,15,14,13,7];
-    const rooms=order.filter(n=>state.opened.includes(n));
-    const tiles=rooms.map(i=>{
-      const here=state.room===i;
-      const flag=here?'HERE':targets.includes(i)&&settings.markers?'LEAD':!state.visited.includes(i)?'NEW':'';
-      return btn('go:'+i,`<canvas class="thumb" width="208" height="117" data-room="${i}" aria-hidden="true"></canvas>${flag?'<span class="flag">'+flag+'</span>':''}<div class="label">${places[i]}</div>`,'place'+(here?' here':''))
-    }).join('');
-    const layout=rooms.length<=6?' first':rooms.length<=12?' district':rooms.length<=20?' city':'';
-    panel(key,'Vesper City','Transit map  /  '+rooms.length+' of 24 open  ·  '+state.visited.length+' visited',`<div class="mapgrid${layout}">${tiles}</div>`+actions(btn('book','Casebook')+msg(steps()[0][1],'note')),'wide');break}
+  case 'map':showCity();break;
   case 'bag':
     openInventory(selected||state.bag[0]);break;
   case 'hint':
-    panel(key,'Next lead','Field notes',steps().map(([k,t,h])=>`<div class="card"><div class="kicker">${info(k)}</div><h3>${t}</h3>${msg(h)}</div>`).join('')+actions(btn('book','Casebook')+btn('map','Map')),'small');break;
+    panel(key,'Next lead','Field notes',steps().map(([k,t,h])=>`<div class="card"><div class="kicker">${info(k)}</div><h3>${t}</h3>${msg(h)}</div>`).join('')+actions(btn('book','Casebook')+btn('map','Walk out')),'small');break;
   case 'book':state.newProof=false;checkpoint();book();break;
   case 'ending':endingOptions();break
   }
@@ -394,7 +389,7 @@ function leadInterview(id){
   const n=spotIndex[id][0];
   if(!state.opened.includes(n))return;
   modal=back=selected='';ui.innerHTML='';
-  if(state.room!==n)travel(n);
+  if(state.room!==n){walkOut(n,()=>leadInterview(id));return}
   refresh();
   if(desk){command('spot:pc');return}
   const x=areas[n].find(q=>q[0]===id)[2]*8.32;
@@ -416,10 +411,10 @@ function optionalAction(){
   return ''
 }
 function book(){
-  let body=`<nav class="tabs">${Object.entries({leads:'Leads',evidence:'Evidence '+state.proof.length,deduce:'Deduce',interviews:'Interviews',jobs:'Side cases '+countSide()+'/5',log:'Dialogue'}).map(([k,t])=>btn('tab:'+k,t,'tab'+(bookTab===k?' on':''))).join('')}</nav>`;
-  if(bookTab==='leads'){
+  let body=`<nav class="tabs">${Object.entries({leads:'Leads',evidence:'Evidence '+state.proof.length,deduce:'Deduce',interviews:'Interviews',jobs:'Side cases '+countSide()+'/5',log:'Dialogue',...(knows('death')?{night:'Night Line'}:{})}).map(([k,t])=>btn('tab:'+k,t,'tab'+(bookTab===k?' on':''))).join('')}</nav>`;
+  if(bookTab==='night'){body+=nightNotes()}else if(bookTab==='leads'){
     body+=steps().map(([k,t])=>`<div class="card row between"><div><div class="kicker">${info(k)}</div><h3>${t}</h3></div>${leadAction(k)}</div>`).join('')+
-      actions(btn('hint',icon('hint')+' Show hint')+btn('map','Map'))+'<div class="line"></div>'+msg('Case 09 · '+caseNote(),'note')
+      actions(btn('hint',icon('hint')+' Show hint')+btn('map','Walk out'))+'<div class="line"></div>'+msg('Case 09 · '+caseNote(),'note')
   }else if(bookTab==='interviews'){body+=fieldNotes()
   }else if(bookTab==='jobs'){
     body+=jobs();
@@ -521,10 +516,11 @@ const puzzleData={
 };
 const questions=[['Who drove the last train?',[7,6,0]],['Who closed the floodgate?',[6,1,7]],['Who certified the edited evidence?',[1,3,5]]];
 function puzzle(k){
-  minigame={id:k,value:state.drafts[k]||({wave:'13',points:'1001',dials:'000'})[k]||'',hint:false};drawPuzzle();
+  minigame={id:k,value:state.drafts[k]||({wave:'13',points:'1001',dials:'000',exchange:'---',post:'---'})[k]||'',hint:false};drawPuzzle();
   if(k==='trial')voices.readLines([[17,questions[minigame.value.length][0]]])
 }
 function drawPuzzle(){
+  if(isNightPuzzle())return nightPuzzle();
   const m=minigame,k=m.id,v=m.value,[name,desc,answer]=puzzleData[k];
   let board='',extra='';
   const screen=s=>`<div class="display">${s}</div>`;
@@ -562,6 +558,7 @@ function drawPuzzle(){
   }
 }
 function playPuzzle(input){
+  if(isNightPuzzle())return playNight(input);
   const m=minigame,k=m.id,[,,target,next]=puzzleData[k];let v=m.value;
   const fail=()=>{
     sound.play('fail');
@@ -639,11 +636,12 @@ function endScreen(){
   voices.readLines(epilogueLines);
   ui.innerHTML=`<section class="end"><div><div class="kicker">Dawn / ${read('endings',[]).length} of 4 endings</div><h1>${name}</h1>
    <div class="passage" tabindex="0">${paras.map(p=>msg(p)).join('')}${msg(news,'note')}${codaLines().map(s=>msg(s,'note')).join('')}</div><div class="line"></div>
-   <div class="micro">${state.visited.length} / 24 sites &nbsp; · &nbsp; ${state.proof.length} clues &nbsp; · &nbsp; ${countSide()} / 5 side cases</div>
+   <div class="micro">${state.visited.length} / ${places.length} sites &nbsp; · &nbsp; ${state.proof.length} clues &nbsp; · &nbsp; ${countSide()} / 5 side cases</div>
     ${actions(replayButton('repeat','Replay ending')+(voices.enabled()?btn('silence','Stop voice'):'')+btn('revisit','Return to the Engine','action primary')+btn('title','Main menu'))}</div></section>`
   watchScroll()
 }
 async function fullscreen(){
+  if(window.vesperPC){window.vesperPC.fullscreen();return}
   try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen()}
   catch{message('Fullscreen is unavailable in this browser.')}
 }
@@ -652,6 +650,7 @@ function markTarget(id){
 }
 function command(a){
   const [k,v]=a.split(':');sound.boot();
+  if(k==='quit'&&window.vesperPC){window.vesperPC.quit();return}
   if(k==='silence'){voices.stop();return}
   if(k==='repeat'){
     if(modal==='dialog')voices.readLines([state.chat.lines[state.chat.index]]);
@@ -666,6 +665,8 @@ function command(a){
   if(k==='answer'){advance(a.slice(7));return}
   if(k==='play'){playPuzzle(v);return}
   message('');
+  if(k==='map'){walkOut();return}
+  if(k==='inside'){enterSide();return}
   if(k==='spot'){
     const n=state.room,x=areas[n].find(q=>q[0]===v)[2]*8.32;
     const dest=standBy(v,x);
@@ -708,7 +709,7 @@ function command(a){
     case 'locate':
       modal=back='';ui.innerHTML='';showScan=true;selected='';refresh();
       hover=v;markTarget(v);$('[data-a="spot:'+v+'"]')?.focus?.({preventScroll:true});return;
-    case 'go':travel(+v);refresh();return;
+    case 'go':if(modal==='map')rideTo(+v);else walkOut(+v);return;
     case 'scan':showScan=!showScan;if(showScan)sound.cue('scan');refresh();return;
     case 'book':bookTab='leads';deduction=-1;pair=[];openPanel('book');return;
     case 'tab':bookTab=v;deduction=-1;pair=[];book();return;

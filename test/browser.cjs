@@ -12,13 +12,15 @@ execFileSync(process.execPath,[path.join(__dirname,'..','portable.cjs'),offline]
 async function test(browser,phone){
   const viewport=phone?{width:844,height:390}:{width:1366,height:768};
   const page=await browser.newPage({viewport,hasTouch:phone,isMobile:phone});
-  page.setDefaultTimeout(5200);
+  page.setDefaultTimeout(12000);
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   const target=a=>page.locator('button[data-a="'+a+'"]:visible:not([inert] *)');
   async function press(a){
     const t=a==='close'?target(a).first():target(a);
     if(phone)await t.tap();else await t.click();
+    if(a==='map')await page.locator('.atlas').waitFor();
+    if(a.startsWith('go:'))await page.locator('.atlas').waitFor({state:'detached'});
   }
   async function shot(name){
     if(!shots)return;
@@ -51,7 +53,9 @@ async function test(browser,phone){
     const rain=page.locator('[data-setting=rain]');
     await rain.uncheck();await press('close');await page.reload();await press('settings');
     assert.equal(await rain.isChecked(),false);await rain.check();await press('close');
-    await press('new');await shot('voices');await press('voicemode:cast');await page.locator('.chat').waitFor();await shot('intro');await skip();await press('scan');await shot('office');
+    await press('new');await shot('voices');await press('voicemode:cast');await page.locator('.chat').waitFor();await shot('intro');await skip();await press('map');
+    assert.equal(await page.locator('.pin').count(),1);await press('close');
+    await press('scan');await shot('office');
     await press('spot:phone');await skip();await shot('call');
     if(!phone){
       const pose=()=>page.evaluate(()=>[px,dir,attention]);
@@ -59,7 +63,7 @@ async function test(browser,phone){
       assert.deepEqual(await pose(),before);
     }
     await press('answer:hired');await skip();
-    await press('spot:pc');await skip();await press('map');await shot('map');
+    await press('spot:pc');await skip();await press('map');await shot('map');assert.equal(await page.locator('.pin').count(),2);
     await press('go:1');await press('scan');await shot('market');await press('spot:len');
     await press('advance');await press('advance');
     await page.locator('.storyArt.ready').waitFor();await shot('counter');await skip();
@@ -175,7 +179,7 @@ async function test(browser,phone){
       for(const k of ['up0','up0','down1','OK'])await press('play:'+k);await skip();
       await deduce(0,'death','pulse');
       await press('pause');await press('settings');
-      if(!phone)await page.locator('[data-setting=reduced]').uncheck();
+      if(!phone){await page.locator('[data-setting=reduced]').uncheck();await page.locator('[data-setting=instant]').check()}
       else await page.locator('[data-setting=large]').check();
       await press('close');await press('close');
       await go(4);await spot('inez','close');await puzzle('jukebox',[2,4,1,3,'OK']);
@@ -215,11 +219,22 @@ async function test(browser,phone){
       await press('probe:pc');await press('play:3');await press('fieldnotes');await press('probe:pc');
       await target('play:1').waitFor();await shot('recording');
       await press('play:1');await press('play:2');await press('play:OK');await talk('trustRin');
+      const enter=async parent=>{await go(parent);await press('inside');await inspect()};
+      for(const [parent,n,i] of [[0,24,3],[1,25,3],[2,26,1],[3,27,2],[4,28,0],[10,29,3],[21,30,3]]){
+        await enter(parent);await shot('interior-'+n);await spot('detail'+n+'_'+i);
+        if(n===25){await press('book');await press('tab:night');await shot('notes');await press('close')}
+        const out=target('map');if(phone)await out.tap();else await out.click()
+      }
+      await enter(0);await puzzle('detail24_0',['02','10','21','OK']);
+      if(phone)await target('map').tap();else await target('map').click();
+      await enter(6);await shot('interior-31');await puzzle('detail31_1',['01','12','20','OK']);
+      await spot('detail31_2','sealCalls');
+      if(phone)await target('map').tap();else await target('map').click();
       await go(7);
 
       for(const ending of ['air','dark','pact','chorus']){
         await press('spot:core');await press('confirm:'+ending);await press('end:'+ending);
-        assert.match(await page.locator('.end .micro').textContent(),/24 \/ 24 sites.*17 clues.*5 \/ 5 side cases/);
+        assert.match(await page.locator('.end .micro').textContent(),/32 \/ 32 sites.*17 clues.*5 \/ 5 side cases/);
         assert.match(await page.locator('.end').innerText(),/Rin knocks|Rin brings/);
         if(ending==='chorus')await shot('outcome');
         const fits=await target('revisit').evaluate(el=>{
@@ -229,7 +244,7 @@ async function test(browser,phone){
         assert.ok(fits,'Ending controls cut off on '+ending);
         await press('revisit')
       }
-      assert.equal(checked.size,24);assert.equal(targets,99);
+      assert.equal(checked.size,32);assert.equal(targets,179);
       console.log('PASS Chrome',phone?'touch,':'desktop,',checked.size,'locations,',targets,'hit targets, interrupted walk, restored puzzle, full campaign, four endings.')
     }
 

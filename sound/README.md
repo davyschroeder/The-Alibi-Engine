@@ -1,6 +1,6 @@
 # Vesper City audio.
 
-The English cast uses generated speech. The 494 takes total about 38 minutes and 36 seconds. Only the edited audio is shipped. The game sends no dialogue to a synthesis service in cast mode. The player can separately enable online device voices.
+The English cast uses generated speech. The 622 takes total about 49 minutes and 29 seconds. The Night Line adds 128 recordings using the original Supertonic 2 roles. Only the edited audio is shipped. The game sends no dialogue to a synthesis service in cast mode. The player can separately enable online device voices.
 
 ## Cast and credits.
 

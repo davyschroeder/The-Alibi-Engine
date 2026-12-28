@@ -100,6 +100,16 @@ const lightRig=[
  [[10,36,'ff3118',68],[49,8,'ff9f36',133],[91,69,'4aff9a',42]],[[17,40,'08ffdb',123],[80,55,'ff9427',123]],
  [[17,44,'24ff4c',137],[70,12,'5eaaff',144],[84,51,'ffad26',83]],[[22,45,'ff9523',88],[71,57,'ffac29',113]]
 ];
+lightRig.push(
+ [[20,20,'ffc96e',97],[50,29,'2dcdf9',135],[81,37,'ffb345',83]],
+ [[18,65,'ff8822',83],[61,18,'ff3512',132],[87,44,'87f594',61]],
+ [[16,31,'5fffff',126],[51,24,'ff1129',175],[82,61,'ff9133',72]],
+ [[24,16,'ff9425',97],[54,53,'ffbb39',86],[81,18,'ffac41',109]],
+ [[12,28,'05ccd9',98],[56,32,'ffb154',130],[91,14,'ff2443',92]],
+ [[16,19,'ffc45c',100],[51,36,'5eafff',136],[85,57,'ffac3a',66]],
+ [[12,21,'ffc247',87],[58,27,'39bafd',120],[66,67,'42ffee',114]],
+ [[14,22,'ffb540',99],[55,36,'41ff85',151],[87,39,'ffb646',93]]
+);
 // Keep a single active background between frames. The original bitmap stays
 // available for lightning, map thumbnails and the source of the next scene.
 let activePlate;
@@ -162,6 +172,8 @@ const stages=[
   [315,[[248,445],[470,436],[710,417]]]
 ];
 const heights=[274,245,248,223,248,218,237,196,251,217,313,232,299,213,218,243,263,280,245,282,236,227,283,278];
+heights.push(246,239,265,231,259,235,216,252);
+for(let n=24;n<32;n++)stages.push([190,[[68,411],[337,418],[533,423],[761,408]]]);
 // Foreground silhouettes are cut from the same plate, in the same coordinate
 // system. No duplicate art, no second scaling pass. Draw over shadow and coat.
 const foreground={
@@ -440,7 +452,7 @@ function actor(t,room){
   const sprite=()=>ctx.drawImage(sheet,sx,sy,cell,rows,ox,-h+bob,w,h-bob);
   ctx.fillStyle='#070311a8';ctx.beginPath();ctx.ellipse(0,0,w*(.18+.09*Math.min(1,Math.min(walk,Math.abs(goal-px))/(h*.16))),5,0,0,7);ctx.fill();
   // Reflections fall straight down on polished surfaces. Dry rooms get contact shadows only.
-  if([1,2,3,4,6,7,9,10,11,13,14,15,18,19,20].includes(room)){
+  if([1,2,3,4,6,7,9,10,11,13,14,15,18,19,20,24,25,26,27,28,29,30,31].includes(room)){
     ctx.save();
     if(wetStreets.has(room)&&showWeather()){
       ctx.scale(facing,-1);wetReflection(t,sheet,sx,sy,rows,ox,w,h-bob,y)
@@ -794,7 +806,7 @@ function drawFrame(ms){
   if(ms-lastTick<(px===goal?1000/48:15))return;
   const dt=lastTick?(ms-lastTick)/1000:0;lastTick=ms;
   if(typeof modal!=='undefined'&&modal==='gallery')return;
-  const paused=!titleMode&&typeof modal!=='undefined'&&['pause','settings','cast','voicepack','help','padguide','slots','overwrite','load'].includes(modal);
+  const paused=!titleMode&&typeof modal!=='undefined'&&['pause','settings','cast','voicepack','help','padguide','map','slots','overwrite','load'].includes(modal);
   // Arrival can change the room. Finish it before sampling any scene data.
   if(!paused)advanceScene(dt);
   if(!titleMode&&state.chat&&state.chat.index===state.chat.illustratedLine&&$('.storyArt.ready'))return;
@@ -822,6 +834,7 @@ function drawFrame(ms){
     return
   }
   stageLayers(room,t,bg);
+  if(room>=24)nightLight(room,t);
   const outside=!!weather.fields[room]?.near;
   if(showWeather()){
     if(room===22)bolt(t);

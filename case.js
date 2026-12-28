@@ -9,7 +9,7 @@ const areas=[
  [['sign','Departures',21,20,25,14],['bag','Satchel',32,69,16,17],['train','Last train',63,54,30,21],['ticket','Validator',93,52,12,30]],
  [['inez','Inez Blue',14,43,13,41],['piano','Piano',27,48,13,18],['ash','Corner table',10,76,15,13],['bottles','Bar',72,41,24,28],['jukebox','Jukebox',93,55,12,40]],
  [['bloom','Blue lilies',14,46,22,32],['moon','City view',50,29,25,35],['desk','Workbench',74,57,17,22],['pump','Irrigation',90,56,11,33]],
- [['drawers','Index',16,49,21,50],['vault','Seal',53,48,27,42],['oren','Oren Bell',76,63,12,24],['film','Microfilm',90,51,13,30]],
+ [['drawers','Index',14,49,14,50],['vault','Seal',53,48,27,42],['oren','Oren Bell',76,63,12,24],['film','Microfilm',90,51,13,30]],
  [['leftbank','Donors',12,48,20,39],['halo','Red ring',50,22,21,27],['core','Control desk',50,53,23,17],['rightbank','Recipients',90,48,18,39]],
  [['poster','Rail poster',16,24,20,28],['bed','Bunk',22,67,26,26],['port','Porthole',54,34,23,34],['box','Toolbox',74,54,13,16],['coat','Oilskin',94,34,10,31]],
  [['names','Names',17,39,25,29],['craneB','Flowers',15,75,18,20],['statue','Bronze',76,42,18,39],['payphone','Payphone',94,51,10,26]],
@@ -18,7 +18,7 @@ const areas=[
  [['kit','Kit Dial',23,58,18,37],['mixer','Mixing desk',47,67,23,17],['sky','Air lanes',55,31,23,26],['reel','Tape reels',89,45,16,41]],
  [['stand','Witness box',13,68,15,23],['scales','Tribunal',50,37,29,40],['docket','Docket',90,59,15,32]],
  [['fire','Fireplace',10,61,17,21],['voss','Voss · video link',48,44,15,21],['lap','Laptop',56,55,9,10],['sun','Painted sun',82,40,18,29]],
- [['rin','Officer Rin',13,44,14,24],['barrier','Barrier',39,57,22,18],['lift','Private lift',88,49,17,38]],
+ [['rin','Officer Rin',13,44,14,24],['barrier','Barrier',39,57,22,18],['lift','Private lift',87,49,15,38]],
  [['bot','Yellow droid',18,32,21,36],['parts','Red drawers',40,62,18,23],['pax','Pax',67,46,17,30],['cell','Power cells',91,28,12,19]],
  [['clock','Master clock',20,20,15,18],['spring','Glass dome',12,56,16,26],['green','Window',55,33,23,29],['sui','Madam Sui',78,54,21,30]],
  [['wash','Washer 02',14,60,15,26],['door','Glass doors',48,60,17,27],['basket','Basket',76,68,13,18],['soap','Soap dispenser',92,46,10,28]],
@@ -28,6 +28,11 @@ const areas=[
  [['grid','Track panel',17,44,20,25],['lever','Point levers',52,59,25,26],['aerial','Antennas',62,20,31,15],['radio','Cab radio',86,53,16,23]],
  [['press','Printing press',19,50,33,45],['finch','Finch',59,51,14,34],['posterWall','Posters',74,24,21,24],['safe','Safe',93,55,11,32]]
 ];
+places.push('Night Exchange','Len’s Kitchen','Darkroom','Lost Property','Dressing Room','Pilot House','Bathing Hall','Dispatch Vault');
+for(const [n,list] of fieldwork.entries()){
+  areas[n]??=[];
+  list.forEach(([label,x,y,w,h],j)=>areas[n].push(['detail'+n+'_'+j,label,x,y,w,h]))
+}
 const spotIndex=Object.fromEntries(areas.flatMap((list,i)=>list.map(s=>[s[0],[i,s[1]]])));
 const items={
   wafer:['Glass wafer','ice','A write-once memory. The Glass Clinic scanner can expose its hidden layer.','chip'],
@@ -103,7 +108,7 @@ function steps(){
   const need=(id,title,hint)=>todo.push([id,title,hint]);
   if(!f('hired'))need('phone','Answer the late call','The black telephone is to the right of the green lamp.');
   else if(!knows('death'))need('pc','Check the civil register','Use the amber computer on your desk.');
-  else if(!f('len'))need('len','Trace Mira’s delivery','Open the map and visit the cook at the Night Market.');
+  else if(!f('len'))need('len','Trace Mira’s delivery','Walk to the street exit, then follow the route to the Night Market.');
   else if(!f('locker'))need('locker','Open locker 09','Read the time on Mira’s death certificate as four digits.');
   else if(!f('truth')){
     if(!f('patient'))need('doctor','Interview Dr Kade','Ask about the dead engineer in the Glass Clinic.');
@@ -252,9 +257,11 @@ function codaLines(){
   }
   if(f('trustRin'))notes.push(state.end==='pact'?'On the fifth morning Rin brings a recording to breakfast. Juno asks her to stay.':'Rin knocks at noon, paper in hand. I say her name before she has a chance to introduce herself.');
   if(f('keepCoat'))notes.push(state.end==='dark'?'There is one recording left. It rustles in the lining of a blue coat.':'A week later I prick my thumb on a needle in the lining. This time I know who put it there.');
+  if(f('sealCalls')||f('airCalls'))notes.push(lineScenes[f('sealCalls')?'privateEnd':'publicEnd'][0]);
   return notes
 }
 function act(id,using=''){
+  if(nightAction(id))return;
   if(id.startsWith('use:')){let k=id.slice(4);act(k,uses[k]);return}
   if(id.startsWith('look:')){act(id.slice(5));return}
   if(id.startsWith('go:')){travel(+id.slice(3));return}
@@ -290,7 +297,7 @@ function act(id,using=''){
       else if(f('recording'))say(0,f('trustRin')?'Rin’s receipt is the only thing in the tray.':'A scrap of blue wool is caught in the keys.');
       else if(!f('hired'))say(0,'Three overdue invoices. One appeal hearing before six. I’ll take my chances with the phone.');
       else if(knows('death'))say(0,'Mira Sen. Deceased at 00:17. The last line has space for a pulse. Nobody put one in.');
-      else{find('death','oath');unlock(1,18,16,17);
+      else{find('death','oath');unlock(1);
         talk(['Mira Sen. Civil death at 00:17. A line below it flashes in amber. Body not required.',
         'Her last job was certifying the statement of Orin Voss, the councilor who says he drove the final train out of Ward Nine.',
         [7,'I remember every child, every face. I remember a gull crying in that sealed cab at 21:06.'],
@@ -301,7 +308,7 @@ function act(id,using=''){
       else say(0,f('key')?'The back of the drawer is bare.':'These are Juno’s things. I need a reason to go through them.');break;
     case 'exit':if(knows('death'))openPanel('map');else say(0,'One loose end in the office first.');break;
     case 'len':
-      if(!f('len')){set('len');talk([[2,'Vale. I’ve kept your sister’s tab open. If I close it I have to tell the tax office she’s gone.'],
+      if(!f('len')){set('len');unlock(18);talk([[2,'Vale. I’ve kept your sister’s tab open. If I close it I have to tell the tax office she’s gone.'],
         'Mira said you kept something dry.',
         [2,'Ninth locker. She said to punch in the time the city stopped caring whether she breathed. Four digits.'],
         [2,got('letter')?'That envelope. Is that my kid’s drawing? I left it in the wash.': 'One favor. My kid mailed a letter. I left it in a red apron at Spin Cycle. Don’t open it. Please.']],
@@ -315,7 +322,7 @@ function act(id,using=''){
         [2,'I kept buying him better copies. Never occurred to me to take a train. You need a witness, call.']]);break;
     case 'noodles':say(2,'She ordered two bowls. One for herself. One for the girl at the end of the counter. There was no girl.','I used to set a place for my wife. People do what they have to do to get through dinner.');break;
     case 'locker':if(!f('len'))say(0,'A row of locked boxes. I need a number.');else if(f('locker'))say(0,'Just the warm spot where the wafer sat.');else puzzle('pin');break;
-    case 'openLocker':set('locker');award('wafer','stub');unlock(2,3);
+    case 'openLocker':set('locker');award('wafer','stub');unlock(2,3,16);
       talk(['Inside, a glass wafer wrapped in an old train ticket. One side smells of disinfectant. The other smells of the river.',
         [1,'Two records, Mr Vale. Follow the living one to the Glass Clinic. Follow the dead one to Ninth Street. When they disagree, put them side by side.']]);break;
     case 'wash':if(!f('letter')){set('letter');award('letter');say(0,'The red apron is soaked. Inside a sealed pocket, a perfectly dry letter to Len. I leave the flap alone.')}
@@ -359,7 +366,7 @@ function act(id,using=''){
       else if(f('truth'))say(0,'Voss bought eight minutes. There are thousands more contracts here.');
       else if(!knows('witness'))say(0,'I need Mira’s side of this. The margin mentions the water valve.');
       else if(!f('link1'))say(0,knows('cab')?'I should compare the cab log to the councilor’s oath.':'I still need to know who drove the train.');
-      else{set('truth');unlock(8,9,10,19);talk(['I trace the ink with my thumb. The ledger reads the coil in my temple. A second name appears under Juno’s. Silas Vale.',
+      else{set('truth');unlock(8,19);talk(['I trace the ink with my thumb. The ledger reads the coil in my temple. A second name appears under Juno’s. Silas Vale.',
         [1,'Your sister left you something in her flat. Take the spare key from your office files.'],
         'You have me down for eight minutes too.',
         [1,'You sold yours. Go to Votive Chapel. They keep the voices people can no longer bear to hear.']])}break;
@@ -408,13 +415,13 @@ function act(id,using=''){
     case 'reel':if(!f('spool')){award('spool');set('spool');say(10,'Take the empty reel. Whatever you put on it, keep the first breath. That’s how you know it’s live.')}
       else say(0,'The take-up reel turns under the red light.');break;
     case 'box':if(f('openedBox'))say(0,'Chips in the red enamel. Juno took this box on every train she drove.');
-      else if(using){drop('key');set('openedBox');talk(['My key fits. Under the tools is a paper strip from a flood-line phone. Tide Memorial, final unanswered call.',
+      else if(using){drop('key');set('openedBox');unlock(9);talk(['My key fits. Under the tools is a paper strip from a flood-line phone. Tide Memorial, final unanswered call.',
         [6,'You once told me rain sounds different over the telephone. Go and listen, Si. You need to know where I was going.']])}
       else say(0,'Dad gave us each a key to her toolbox. My copy is in my office drawers.');break;
-    case 'coat':if(!f('watch')){set('watch');award('watch');say(0,'A stopped watch in the pocket. The engraving reads Captain Ruth. There’s a clockmaker called Second Hand under the tracks.')}
+    case 'coat':if(!f('watch')){set('watch');unlock(17);award('watch');say(0,'A stopped watch in the pocket. The engraving reads Captain Ruth. There’s a clockmaker called Second Hand under the tracks.')}
       else say(0,'The sleeve is stiff with salt.');break;
     case 'payphone':if(f('passage'))say(0,'I keep the receiver to my ear for a few seconds after the recording ends. The line hums in the same key as the ferry.');else if(!f('openedBox'))say(0,'The receiver is warm. It needs a call slip for playback.');
-      else{find('call');sound.cue('warning',.43);talk([[9,'This is Ruth at Salt Pier. Nine is shut. It’s only 21:04. We have children on the school side. Send the train. Please.'],
+      else{find('call');unlock(10);sound.cue('warning',.43);talk([[9,'This is Ruth at Salt Pier. Nine is shut. It’s only 21:04. We have children on the school side. Send the train. Please.'],
         'Behind her, a bell keeps sounding. A hand covers the mouthpiece.',
         [9,'No, sweetheart, the river doesn’t know our names. Go on back inside.'],
         'I write down the number of the pier.'])}break;

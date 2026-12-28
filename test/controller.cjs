@@ -151,10 +151,25 @@ async function play(){
   await tap(7);await press('tab:interviews');await press('probe:pc');
   for(const k of [3,1,2,'OK'])await press('play:'+k);
   await skip('trustRin');await go(7);
-  assert(rooms.size===24&&seen.size===99,'Rooms '+rooms.size+' targets '+seen.size);
+  const inside=async(parent,id)=>{
+    await go(parent);await tap(10);assert(state.room===id,'Entering '+id);await inspect();
+  };
+  const search=async locations=>{
+    for(const [parent,id,i] of locations){
+      await inside(parent,id);await spot('detail'+id+'_'+i);await tap(6);
+      assert(state.room===parent,'Returning from '+id)
+    }
+  };
+  await search([[0,24,3],[1,25,3],[2,26,1],[3,27,2]]);
+  await inside(0,24);await puzzle('detail24_0','02','10','21','OK');await tap(6);
+  await search([[4,28,0],[10,29,3],[21,30,3]]);
+  await inside(6,31);await puzzle('detail31_1','01','12','20','OK');
+  await spot('detail31_2','airCalls');assert(f('airCalls'),'Radio outcome');
+  await tap(6);await go(7);
+  assert(rooms.size===32&&seen.size===179,'Rooms '+rooms.size+' targets '+seen.size);
   for(const end of ['air','dark','pact','chorus']){
     await press('spot:core');await press('confirm:'+end);await press('end:'+end);
-    assert(/24 \/ 24 sites.*17 clues.*5 \/ 5 side cases/.test(el('.end .micro').textContent),'Ending '+end);
+    assert(/32 \/ 32 sites.*17 clues.*5 \/ 5 side cases/.test(el('.end .micro').textContent),'Ending '+end);
     await press('revisit')
   }
   assert(read('endings').length===4,'All endings')
@@ -178,7 +193,7 @@ async function play(){
     await page.goto(pathToFileURL(file).href);
     await page.evaluate(play);
     if(errors.length)throw Error(errors.join('\n'));
-    console.log('PASS simulated controller only, 24 rooms, 99 targets, seven puzzles, four endings, walking, disconnect, save/load, inventory and casebook.')
+    console.log('PASS simulated controller only, 32 rooms, 179 targets, nine puzzles, four endings, walking, disconnect, save/load, inventory and casebook.')
   }catch(err){
     if(shots)await page.screenshot({path:path.join(shots,'pad-error.jpg')});
     throw err

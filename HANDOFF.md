@@ -1,4 +1,11 @@
-# The Alibi Engine
+# The Alibi Engine.
+
+## The Night Line and Windows · 28 December 2026.
+
+- Keep addresses 0–23 and all earlier save keys stable. Interior IDs 24–31 are appended. syncRooms adds them as evidence arrives or on resume. Street exits walk to the map from a district and back to the district from an interior. L3 uses the local entrance. Route animation is cancellable. Never use a side room as a city pin.
+- night.js owns the new focus points and lines. streets.js draws the map, handles the eight entrances and runs the two puzzles. Keep the Night Line optional. Its decision adds a spoken coda to every ending. The journal tracks six findings without altering the existing five side case rewards.
+- 128 new English takes bring the total to 622. The bank index and sound files are a single release. Keep all existing actor numbers. Test both outcomes and a partially wired exchange in test/playthrough.cjs, then use test/browser.cjs, test/controller.cjs, test/voices.cjs and test/smoke.cjs.
+- See [Windows build and play instructions](desktop/README.md). Ship the PC installer separately from Cloudflare static files. The browser version should never expose desktop IPC or a Quit command.
 
 ## Controller support · 28 December 2026.
 
