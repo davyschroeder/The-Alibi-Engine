@@ -116,6 +116,7 @@ function stormPulse(t){
 }
 function bolt(t){
   const flash=stormPulse(t);if(!flash)return;
+  sound.storm(t);
   // Reveal the original bolt only in its own pane, behind the new drops.
   ctx.save();ctx.globalAlpha=flash;
   ctx.scale(1,468/466);
@@ -707,7 +708,8 @@ function speechBeats(words){
 function mouthAt(time,who){
   const face=speakerFrame;
   if(!state.chat||settings.reduced||!face||who!==face.i||!face.canvas.isConnected)return 0;
-  return face.beats[Math.floor((time-face.start)*12)]||0
+  const spoken=voices.mouth(who,time);
+  return spoken??(face.beats[Math.floor((time-face.start)*12)]||0)
 }
 function animateFace(time){
   const face=speakerFrame;
@@ -772,7 +774,7 @@ function drawFrame(ms){
   if(ms-lastTick<(px===goal?1000/48:15))return;
   const dt=lastTick?(ms-lastTick)/1000:0;lastTick=ms;
   if(typeof modal!=='undefined'&&modal==='gallery')return;
-  const paused=!titleMode&&typeof modal!=='undefined'&&['pause','settings','help','slots','overwrite','load'].includes(modal);
+  const paused=!titleMode&&typeof modal!=='undefined'&&['pause','settings','cast','voicepack','help','slots','overwrite','load'].includes(modal);
   // Arrival can change the room. Finish it before sampling any scene data.
   if(!paused)advanceScene(dt);
   if(!titleMode&&state.chat&&state.chat.index===state.chat.illustratedLine&&$('.storyArt.ready'))return;

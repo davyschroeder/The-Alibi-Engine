@@ -227,7 +227,7 @@ function witnessReply(id,proof){
   const interview=interviews[id];
   if(!interview||witnessHere()!==id||!knows(proof)||!interview.options.includes(proof))return;
   if(proof!==interview.answer){
-    sound.play('fail');$('.response').textContent=interview.feedback[proof];return
+    sound.play('fail');$('.response').textContent=interview.feedback[proof];voices.readLines([[0,interview.feedback[proof]]]);return
   }
   set('statement_'+id);state.newProof=true;
   const lines=interview.lines.slice();
@@ -236,7 +236,7 @@ function witnessReply(id,proof){
   talk(lines);refresh()
 }
 function recording(){
-  set('recording');
+  set('recording');sound.cue('airwaves');
   talk(['A recording of me at this very desk. I’m stitching the lining of a small blue coat.',
     'Si, you’ve been asking the wrong question. Voss never had to force us to forget. Each time he let us have breakfast with her first.',
     'For eight minutes she was cross with me for buying the wrong milk. Then he asked what I’d trade for tomorrow.',
@@ -244,7 +244,7 @@ function recording(){
     'The screen goes dark. A paper copy slides out. Only one person can keep it.'],
     [['Leave it with Rin. Let someone else remember.','trustRin'],['Seal it inside Juno’s coat.','keepCoat']])
 }
-function coda(){
+function codaLines(){
   const notes=[];
   if(state.end==='chorus'){
     const voices={letterDone:'Len reads the address on the back of a drawing.',doctorDone:'Kade puts a glass slide against the studio light.',songDone:'Inez lets her mother laugh over the closing chord.',watchDone:'Ruth holds her father’s watch to the microphone.',birdsDone:'Brother Ash unfolds three birds and reads the names on their wings.'};
@@ -252,7 +252,7 @@ function coda(){
   }
   if(f('trustRin'))notes.push(state.end==='pact'?'On the fifth morning Rin brings a recording to breakfast. Juno asks her to stay.':'Rin knocks at noon, paper in hand. I say her name before she has a chance to introduce herself.');
   if(f('keepCoat'))notes.push(state.end==='dark'?'There is one recording left. It rustles in the lining of a blue coat.':'A week later I prick my thumb on a needle in the lining. This time I know who put it there.');
-  return notes.map(s=>msg(s,'note')).join('')
+  return notes
 }
 function act(id,using=''){
   if(id.startsWith('use:')){let k=id.slice(4);act(k,uses[k]);return}
@@ -285,7 +285,7 @@ function act(id,using=''){
       set('trustRin');say(0,'The courier slot accepts Rin’s badge number. A minute later the receipt comes back, signed in green. She’s drawn a cup of coffee beside her name.');break;
     case 'keepCoat':
       set('keepCoat');say(0,'The coat is still on my rack. Three uneven stitches close the lining. I leave the end of the thread sticking out.');break;
-    case 'pc':
+    case 'pc':sound.cue('console',.2);
       if(recordingReady())puzzle('memory');
       else if(f('recording'))say(0,f('trustRin')?'Rin’s receipt is the only thing in the tray.':'A scrap of blue wool is caught in the keys.');
       else if(!f('hired'))say(0,'Three overdue invoices. One appeal hearing before six. I’ll take my chances with the phone.');
@@ -329,11 +329,11 @@ function act(id,using=''){
         [['What happened to the last patient?','lastpatient'],['Step back','close']])}
       else ask(3,f('doctorDone')?'The cells remember the scissors.':got('ampoule')?'The glass is sterile. Take it to the blue lilies.':'I need a blue lily sample. Take a vial before you go.',['Ask about the chair','lastpatient'],['Leave','close']);break;
     case 'lastpatient':say(3,'He came in to have his wedding removed. He came back every Thursday with flowers for the receptionist.','She was his wife. I transferred them both.');break;
-    case 'vial':if(!f('vial')){set('vial');award('ampoule');say(0,'A sterile vial. The cap fluoresces when it’s full.')}else say(0,'Empty glass. The rack is sticky.');break;
+    case 'vial':if(!f('vial')){set('vial');sound.cue('sample',.3);award('ampoule');say(0,'A sterile vial. The cap fluoresces when it’s full.')}else say(0,'Empty glass. The rack is sticky.');break;
     case 'chair':if(knows('pulse'))say(0,'Two signals, perfectly aligned. No trace of death.');
       else if(!f('patient'))say(3,'Talk to me before putting something in that machine.');
       else if(!using)say(0,'A slot shaped like Mira’s wafer.');else puzzle('wave');break;
-    case 'scanDone':drop('wafer');find('pulse','song');unlock(4);
+    case 'scanDone':sound.cue('pulse');drop('wafer');find('pulse','song');unlock(4);
       talk([[3,'A live retinal reflex. Pulse eighty-one at 00:31. Fourteen minutes after her civil death.'],
         'The scanner sings four notes. My hand reaches for a glass that isn’t there.',
         [3,'Most people remember the Blue Hour by the drinks. Ask the singer about that little tune. And compare those times in your casebook.']]);break;
@@ -352,7 +352,7 @@ function act(id,using=''){
     case 'musicDone':set('music');unlock(5);
       talk([[4,'That was the interval between a person sitting down in the chair and being someone else.'],
         'The glass fogs up. A rooftop address appears in the condensation. The Glasshouse. Three floors above the clinic.']);break;
-    case 'bloom':if(!f('sample')&&using){drop('ampoule');award('pollen');set('sample');say(0,'The vial glows cold in my pocket. Kade will want to see this.')}
+    case 'bloom':if(!f('sample')&&using){drop('ampoule');award('pollen');set('sample');sound.cue('bow');say(0,'The vial glows cold in my pocket. Kade will want to see this.')}
       else say(0,f('sample')?'A blue streak on one petal marks the place I took the sample.':'Star lilies. The pollen shines under my fingernails. I’d need sterile glass to carry a sample.');break;
     case 'desk':
       if(!knows('register')){find('register');say(0,'In the ledger, Voss has a standing lease on eight minutes of someone else’s life. Donor 09. Initials J.V.','A pencilled instruction in the margin. For a private line, turn the water on.')}
@@ -363,9 +363,9 @@ function act(id,using=''){
         [1,'Your sister left you something in her flat. Take the spare key from your office files.'],
         'You have me down for eight minutes too.',
         [1,'You sold yours. Go to Votive Chapel. They keep the voices people can no longer bear to hear.']])}break;
-    case 'pump':if(!knows('register'))say(0,'A brass wheel. Almost no resistance.');else if(!f('link0'))say(0,'The voice on the line wants to know how a dead woman could call. I need to link two records in my casebook.');
+    case 'pump':sound.cue('bow',.33);if(!knows('register'))say(0,'A brass wheel. Almost no resistance.');else if(!f('link0'))say(0,'The voice on the line wants to know how a dead woman could call. I need to link two records in my casebook.');
       else if(knows('witness'))ask(1,'I can keep the line open a little longer.',['Why the song?','songwhy'],['What did you take from me?','mycut'],['Disconnect','close']);
-      else{find('witness');talk([[1,'I killed Mira Sen on paper. Civil death breaks a witness contract and releases the evidence in escrow. I put your name on it before I filed.'],
+      else{sound.cue('airwaves');find('witness');talk([[1,'I killed Mira Sen on paper. Civil death breaks a witness contract and releases the evidence in escrow. I put your name on it before I filed.'],
         'Why erase yourself? You could have gone to the papers.',
         [1,'Every time I tried to testify, I woke up with an appointment to have my teeth cleaned. The contract edited the intention out of me.'],
         [1,'The Engine gives a customer someone else’s past. A rescue. A grieving wife. A perfect alibi. It cuts the original out of the donor.'],
@@ -376,7 +376,7 @@ function act(id,using=''){
     case 'bag':if(!f('coil')){award('coil');set('coil');say(0,'Transit service kit. Dry socks, copper winding and a yellowing picture of the entire night shift. I take the winding.')}
       else say(0,'The night shift picnic. Juno is standing on a chair to fit the whole crew under her umbrella.');break;
     case 'ticket':if(f('ride'))travel(20);
-      else if(using){drop('stub');set('ride');unlock(20);talk(['The validator stamps yesterday’s date. Seven years of yesterdays. The doors of Carriage 09 breathe apart.'],[['Board the train','go:20'],['Stay on the platform','close']])}
+      else if(using){drop('stub');set('ride');sound.cue('stamp');unlock(20);talk(['The validator stamps yesterday’s date. Seven years of yesterdays. The doors of Carriage 09 breathe apart.'],[['Board the train','go:20'],['Stay on the platform','close']])}
       else say(0,'The old validator only takes a paper ticket.');break;
     case 'train':if(f('ride'))travel(20);else say(0,'The cab has no driver. The validator is still running.');break;
     case 'seat':if(!f('ribbon')){set('ribbon');award('ribbon');say(0,'Between the seats, a nest of recording tape. The paper leader has a lipstick kiss and a name. Inez Blue.')}
@@ -391,12 +391,13 @@ function act(id,using=''){
       else ask(12,'Copper round the cell. Don’t leave the relay wet.',['Was Juno afraid?','afraid'],['Head out','close']);break;
     case 'afraid':say(12,'She kept asking if a train could float. I thought she was being funny. I showed her where we keep the life jackets.');break;
     case 'grid':if(f('powered'))say(0,'Four interlocking signals. The brass levers set the route.');
-      else if(using){drop('relay');set('powered');say(0,'The whole wall lights up. Two signals are red. The levers switch adjacent points together.')}
+      else if(using){drop('relay');set('powered');sound.cue('circuit');say(0,'The whole wall lights up. Two signals are red. The levers switch adjacent points together.')}
       else say(0,got('coil')&&got('battery')?'The relay is missing. Combine the two parts in your inventory.':'A ring of copper around a power cell. The missing relay has left a perfect outline in the dust.');break;
     case 'lever':if(!f('powered'))say(0,'Nothing. The track panel needs power first.');else if(f('points'))say(0,'A clear route all the way down to the sea.');else puzzle('points');break;
-    case 'pointsDone':set('points');say(0,'Four greens. The radio crackles. I remember a voice I have spent seven years trying to forget.');break;
-    case 'radio':if(f('link1'))say(0,'I play the squeak once more. Just a spring under a seat. The only part of her rescue Voss couldn’t explain.');else if(!f('points'))say(0,'Static. The track has to be clear for playback.');
-      else{find('cab');talk([[6,'This is Juno Vale, sole operator, cab sealed. Twenty-one oh six. I’m taking the school siding. There’s still time.'],
+    case 'pointsDone':set('points');sound.cue('airwaves');say(0,'Four greens. The radio crackles. I remember a voice I have spent seven years trying to forget.');break;
+    case 'radio':if(f('link1'))sound.cue('spring');else sound.cue('airwaves');
+      if(f('link1'))say(0,'I play the squeak once more. Just a spring under a seat. The only part of her rescue Voss couldn’t explain.');else if(!f('points'))say(0,'Static. The track has to be clear for playback.');
+      else{find('cab');sound.cue('airwaves');talk([[6,'This is Juno Vale, sole operator, cab sealed. Twenty-one oh six. I’m taking the school siding. There’s still time.'],
         'A gull shrieks inside the cab. Then she laughs.',
         [6,'Silas, if you hear this, I finally fixed the squeak in Dad’s seat. It’s a whole bloody bird now.'],
         'That private joke. In someone else’s testimony. I can compare the two accounts in the casebook.'])}break;
@@ -413,7 +414,7 @@ function act(id,using=''){
     case 'coat':if(!f('watch')){set('watch');award('watch');say(0,'A stopped watch in the pocket. The engraving reads Captain Ruth. There’s a clockmaker called Second Hand under the tracks.')}
       else say(0,'The sleeve is stiff with salt.');break;
     case 'payphone':if(f('passage'))say(0,'I keep the receiver to my ear for a few seconds after the recording ends. The line hums in the same key as the ferry.');else if(!f('openedBox'))say(0,'The receiver is warm. It needs a call slip for playback.');
-      else{find('call');talk([[9,'This is Ruth at Salt Pier. Nine is shut. It’s only 21:04. We have children on the school side. Send the train. Please.'],
+      else{find('call');sound.cue('warning',.43);talk([[9,'This is Ruth at Salt Pier. Nine is shut. It’s only 21:04. We have children on the school side. Send the train. Please.'],
         'Behind her, a bell keeps sounding. A hand covers the mouthpiece.',
         [9,'No, sweetheart, the river doesn’t know our names. Go on back inside.'],
         'I write down the number of the pier.'])}break;
@@ -421,7 +422,7 @@ function act(id,using=''){
       else say(0,'Fresh carnations. Someone comes down here every day.');break;
     case 'names':say(0,'One hundred and sixteen names cast in bronze. Where Juno’s should be, four small holes and a clean rectangle.');break;
     case 'ruth':
-      if(got('fixed')){drop('fixed');set('watchDone');say(9,'Hear it? Two ticks close together and then a pause. My father made it that way.','I’ll swear to the time. Tell Kit he can put me on the air.')}
+      if(got('fixed')){drop('fixed');set('watchDone');sound.cue('watch',-.23);say(9,'Hear it? Two ticks close together and then a pause. My father made it that way.','I’ll swear to the time. Tell Kit he can put me on the air.')}
       else if(knows('call')&&!f('passage')){set('passage');unlock(21,11);
         talk([[9,'I remember the click at the end of that call. That click meant absolutely nobody was coming. Then the tracks started to hum.'],
           'My sister.',
@@ -443,12 +444,12 @@ function act(id,using=''){
     case 'lesson':find('map');say(0,'A drawing of the sluice controls in chalk. Inland 3. Midpoint 1. Seaward 4.','The teacher put it low enough for a child to reach. Someone underlined the final number twice.');break;
     case 'medkit':if(!f('fuse')){award('fuse');set('fuse');say(0,'A ceramic fuse in a waterproof pouch, labeled emergency gate supply.')}
       else say(0,'A box full of tiny bandages and a sugar tablet.');break;
-    case 'breaker':if(f('fused'))say(0,'The indicator holds steady.');else if(using){drop('fuse');set('fused');say(0,'The old supply takes the load. Three dials spring back to zero.')}
+    case 'breaker':if(f('fused'))say(0,'The indicator holds steady.');else if(using){drop('fuse');set('fused');sound.cue('circuit');say(0,'The old supply takes the load. Three dials spring back to zero.')}
       else say(0,'The empty socket calls for a ceramic emergency fuse.');break;
     case 'pressure':say(0,'Water on one side. A dry cable duct on the other. The duct leads straight to the city archive.');break;
     case 'sluice':if(!f('fused'))say(0,'Power lost. Check the breakers.');else if(!knows('map'))say(0,'Three weathered dials. Someone copied the settings onto the Schoolhouse board.');
       else if(!knows('order'))puzzle('dials');else say(0,'Executive override. O.V. Still lit after seven years.');break;
-    case 'dialsDone':find('order');talk(['At 21:04 the city chose between a street full of water and a room full of machines.',
+    case 'dialsDone':sound.cue('hydraulic');find('order');talk(['At 21:04 the city chose between a street full of water and a room full of machines.',
       [7,'Executive override. Close Nine. There are four million insured memories downstream of that door.'],
       knows('voice')?'O.V. on the override. Juno on my tape. I need to compare those two records.':'The original credential still reads O.V. The voice in court was my sister’s. I should listen to the tape at the chapel.']);break;
     case 'priest':
@@ -480,7 +481,7 @@ function act(id,using=''){
     case 'finchWhy':say(15,'My dad bought the memory of putting me on the train. He was at work that night. I’d rather have the hour he spent earning it.');break;
     case 'press':
       if(f('printed'))say(0,'The copy is already drying in the window.');
-      else if(using){drop('plate');award('writ');set('printed');talk([[15,'One writ for the Skybridge guard. One facsimile for my files. I have a question for the front page. Who do we name?']],
+      else if(using){drop('plate');award('writ');set('printed');sound.cue('press',.27);talk([[15,'One writ for the Skybridge guard. One facsimile for my files. I have a question for the front page. Who do we name?']],
         [['Name Mira and me. Print the whole edit.','openPress'],['Keep the witnesses anonymous.','quietPress']])}
       else say(0,'The press accepts a steel proof plate.');break;
     case 'openPress':set('public');say(15,'Vale and Sen. Top of the page. I’ll make the type big enough for a tribunal to read.');break;
@@ -508,14 +509,14 @@ function act(id,using=''){
     case 'refuse':set('offer');say(7,'You said that the first time, too. The signet is on my laptop. You’ll need it at the tribunal.');break;
     case 'lap':if(f('verdict'))say(0,'The executive seal on the laptop is grey. The court has suspended it.');else if(!f('offer'))say(0,'The screen is locked. Voss is waiting on the video link above the chair.');else{find('sig');unlock(13);say(0,'Orin Voss. O.V. The seal matches. His list includes the judge, the clerk and the person who sold him the memory of his first kiss.','A summons flashes on the screen. The High Tribunal has moved the hearing forward. I’m due now.')}break;
     case 'stand':if(f('verdict'))say(17,'The order has been served. The vault is under the archive.');else puzzle('trial');break;
-    case 'trialDone':set('verdict');award('root');find('consent');
+    case 'trialDone':sound.cue('stamp');set('verdict');award('root');find('consent');
       talk([[17,'The original verdict against Juno Vale is vacated. All executive seals are suspended pending review.'],
         [1,'I enter a plea of guilty. Please keep the recording running this time.'],
         [17,'Mr Vale, by escrow designation you are the remaining custodian. One root cylinder. One intervention. Use it at the sealed door of the Civic Archive.'],
         'The clock says eight minutes to six. For once the court has finished early.']);break;
     case 'vault':
       if(f('gateOpen'))travel(7);
-      else if(using){drop('root');set('gateOpen');unlock(7);travel(7);talk([[8,'Good morning, Silas. You have visited three times. Would you like the usual ending?'],
+      else if(using){drop('root');set('gateOpen');unlock(7);travel(7);sound.cue('motor');talk([[8,'Good morning, Silas. You have visited three times. Would you like the usual ending?'],
         'The ring expands across my vision. All these years I thought it was the scar. It was the recording light.'],
         [['Let me hear her first.','halo'],['Let me look around.','close']],'',0)}
       else say(0,'A socket for something cylindrical. The inscription reads custodians only.');break;

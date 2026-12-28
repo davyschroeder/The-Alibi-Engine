@@ -380,3 +380,29 @@ button.pinned:hover{background:#fff0d6;color:#420c0b}
  .lensLabel{font-size:1.5cqw}
  .lensLabel svg{width:2cqw;height:2cqw}
 }
+
+.speech .talker{display:flex;align-items:center;gap:.77cqw;min-height:2cqw;flex-wrap:wrap}
+.listen{display:inline-flex;color:var(--ice);align-items:center;justify-content:center;vertical-align:middle;border:1px solid #536477;background:#0d1926;min-width:3.1cqw;min-height:2.55cqw}
+.listen:hover,.voicing .talker .listen{background:#183339;border-color:var(--ice)}
+#voiceStatus{color:var(--ice);font-size:.92em;letter-spacing:.065em}
+#voiceStatus:not(:empty)::before{content:'▶ ';font-size:.82em}
+.card .listen{margin:0 .6cqw}
+.castRow{display:grid;grid-template-columns:1.05fr 1.65fr auto;align-items:center;gap:1cqw;padding:.52cqw 0;border-bottom:1px solid #344051}
+.castRow select{width:100%;min-width:0;background:#101b28;border:1px solid #445064;padding:.54cqw;font-size:1.13cqw;text-overflow:ellipsis}
+.castRow select:focus-visible{outline:2px solid var(--ice)}
+@media(hover:none){
+ .castRow select{font-size:1.55cqw;min-height:4cqw}
+ .listen{min-width:4.7cqw;min-height:3.9cqw}
+ .listen svg{width:2.15cqw;height:2.15cqw}
+}
+/* English cast download and audition controls */
+.castIntro{display:flex;justify-content:center;gap:.45cqw;margin:.72cqw 0 1.15cqw}
+.castIntro .portrait{width:5.7cqw;height:5.7cqw;border:1px solid #51637a;box-shadow:none}
+.castModes{display:flex;gap:.78cqw;margin:1.55cqw 0 .85cqw;flex-wrap:wrap}
+.castModes .action{justify-content:center;flex:1;white-space:nowrap;letter-spacing:.03em}
+.castModes .primary{flex-basis:100%}
+.download{display:block;width:100%;margin:1cqw auto;height:1.22cqw;accent-color:var(--ice)}
+.roleSample{display:flex;align-items:center;gap:1cqw;padding:.55cqw;border-bottom:1px solid #354354}
+.roleSample .portrait{width:4cqw;height:4cqw}
+.roleSample strong{flex:1}
+@media (hover:none){.castIntro .portrait{width:7cqw;height:7cqw}.roleSample .portrait{width:6cqw;height:6cqw}}

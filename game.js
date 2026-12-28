@@ -9,10 +9,14 @@ function read(key,fallback=null){
 }
 function saveAs(key,value){
   session[key]=JSON.parse(JSON.stringify(value));
+  // Don't silently download a second copy next visit when storage was refused.
+  if(key==='settings'&&value.voiceMode==='cast'&&voicePack.sessionOnly)value={...value,voiceMode:''};
   try{localStorage.setItem(prefix+key,JSON.stringify(value));sessionOnly.delete(key);return true}
   catch{sessionOnly.add(key);return false}
 }
-const settings={music:48,fx:55,rain:true,instant:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,large:false,markers:true,muted:false,...read('settings',{})};
+const settings={music:48,fx:55,voice:86,onlineVoices:false,autoVoice:false,rain:true,instant:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,large:false,markers:true,muted:false,...read('settings',{})};
+settings.ambience??=Math.min(35,settings.fx);
+voices.refreshCast();
 function fresh(){return {flags:{},seen:{},drafts:{},proof:[],bag:[],room:0,opened:[0],visited:[0],chat:null,newMap:false,newProof:false,history:[],end:''}}
 let state=fresh(),titleMode=true,showScan=false,selected='',modal='',menuIndex=0,announce=[],timer,bookTab='leads',deduction=-1,pair=[],minigame=null,back='',canStore=true;
 const icons={
@@ -98,6 +102,7 @@ function applySettings(){
 }
 function fade(){const v=$('#veil');v.classList.remove('go');void v.offsetWidth;v.classList.add('go')}
 function title(){
+  voices.stop();
   stopWalk();stage.classList.remove('lowFloor','playing');minigame=null;announce=[];back='';titleMode=true;modal='';selected='';showScan=false;menuIndex=0;message('');
   sound.scene(-1);spots.innerHTML=hud.innerHTML='';const commands=[];
   if(read('auto'))commands.push(['resume','Continue']);
@@ -116,6 +121,8 @@ function title(){
   })
 }
 function begin(data){
+  if(voicePack.ask(data))return;
+  voices.stop();
   stage.classList.add('playing');state=data||fresh();state.drafts??={};minigame=null;back='';announce=[];titleMode=false;modal='';ui.innerHTML='';showScan=false;selected='';message('');pair=[];deduction=-1;
   resetActor();
   if(Number.isFinite(state.pose?.x)){
@@ -127,7 +134,7 @@ function begin(data){
 function travel(n){
   if(!state.opened.includes(n))return;
   if(n===state.room){back=modal='';ui.innerHTML='';return}
-  state.room=n;if(!state.visited.includes(n))state.visited.push(n);
+  voices.stop();state.room=n;if(!state.visited.includes(n))state.visited.push(n);
   modal='';ui.innerHTML='';selected='';showScan=false;resetActor();sound.scene(n);sound.play('move');fade();message('')
 }
 function displayHUD(){
@@ -161,13 +168,23 @@ function focusText(name='',slot=''){
   }
   box.textContent=selected?'Use '+items[selected][0]+(name?' on '+name:'  ·  Choose a target'):name
 }
+// A spoken choice precedes the reply without changing story or save state.
+let spokenChoice='',epilogueLines=[];
+function replayButton(action='repeat',label='Replay voice'){
+  return voices.enabled()?sym(action,'sound',label,'listen'):''
+}
 function dialogue(){
   modal='dialog';const q=state.chat,[i,line]=q.lines[q.index],last=q.index===q.lines.length-1,opts=last?q.choices:[];
   const print=q.index===q.illustratedLine&&storyPrints[state.room];
   const still=print?`<img class="storyArt" alt="${artwork[print][2]}">`:'';
   ui.innerHTML=`${still}<div class="chat" ${opts.length?'':'data-next="1"'}><div class="box">${pic(i)}
-    <div class="speech" aria-live="polite"><div class="kicker">${names[i]}</div>${line}
+    <div class="speech" aria-live="polite"><div class="kicker talker">${names[i]}${replayButton()}<span id="voiceStatus" aria-hidden="true"></span></div>${line}
     ${opts.length?'<div class="choices">'+opts.map(([s,k],j)=>choice(s,'answer:'+k,j)).join('')+'</div>':row('<span class="micro">'+(q.index+1)+' / '+q.lines.length+'</span>'+btn('advance',(last?'Close':'Next')+icon('arrow'),'advance'))}</div></div></div>`
+  const step=q.index;
+  voices.readLines(spokenChoice?[[0,spokenChoice],[i,line]]:[[i,line]],()=>{
+    if(!last&&modal==='dialog'&&state.chat===q&&step===q.index)advance()
+  });
+  spokenChoice='';
   if(print){
     const img=$('.storyArt');
     img.onload=()=>img.classList.add('ready');
@@ -194,10 +211,16 @@ function gallery(index){
 function advance(pick){
   const q=state.chat;if(!q)return;
   if(q.index===q.lines.length-1&&q.choices.length&&!pick)return;
+  voices.stop();
   const [i,s]=q.lines[q.index];state.history.push([i,s]);if(state.history.length>250)state.history.shift();
   if(++q.index===q.lines.length){
-    if(pick)state.history.push([0,q.choices.find(e=>e[1]===pick)[0]]);
-    state.chat=null;modal='';ui.innerHTML='';if(pick||q.after)act(pick||q.after)
+    if(pick){
+      const reply=q.choices.find(e=>e[1]===pick)[0];
+      state.history.push([0,reply]);
+      if(/\?$|^(I’ll|Thanks,|Tell me|Let me|Name Mira|Keep the witnesses)/.test(reply))spokenChoice=reply
+    }
+    state.chat=null;modal='';ui.innerHTML='';if(pick||q.after)act(pick||q.after);
+    if(spokenChoice&&!state.chat){voices.readLines([[0,spokenChoice]]);spokenChoice=''}
   }
   refresh()
 }
@@ -232,6 +255,8 @@ function panel(key,titleText,sub,content,size='',backTo=''){
   paintArt();watchScroll()
 }
 function dismiss(){
+  if(modal==='voicepack')voicePack.cancel();
+  if(modal!=='dialog')voices.stop();
   if(modal==='dialog'){advance();return}
   if(modal==='epilogue'){title();return}
   message('');const dest=back;back='';modal='';ui.innerHTML='';minigame=null;
@@ -249,10 +274,13 @@ function openPanel(key){
       tip(steps()[0][1])+`<div class="split">${[['close','Resume'],['slots','Save & load'],['settings','Settings'],['help','How to play'],['full','Fullscreen'],['title','Main menu']].map(([k,t],i)=>btn(k,t,'action'+(i?'':' primary'))).join('')}</div><div class="line"></div>${msg(canStore?'Progress saved automatically on this device.':'Storage unavailable. Saves last only in this tab.','note')}`,'small');break;
   case 'settings':
     panel(key,'Settings','The Alibi Engine',
-      [['music','Music'],['fx','Rain & sound effects'],['muted','Mute all audio'],['markers','Highlight active leads'],['instant','Instant interaction'],['rain','Rain & lightning visuals'],['reduced','Reduce motion'],['large','Larger dialogue']].map(([k,t],i)=>`<label class="setting">${t}<input aria-label="${t}" data-setting="${k}" ${i<2?'type="range" min="0" max="100" value="'+settings[k]+'"':'type="checkbox" '+(settings[k]?'checked':'')}></label>`).join('')+actions(btn('full','Fullscreen')+btn('help','How to play')+btn('close','Done','action primary')),'small',parent);break;
+      actions(btn('voicepack','English voices · '+({cast:'Cast',device:'Device',off:'Off'}[settings.voiceMode]||'Choose'),'action primary')+btn('cast','Voice cast'))+
+      [['voice','Voices'],['music','Music'],['fx','Sound effects'],['ambience','Rain & ambience'],['muted','Mute all audio'],['autoVoice','Auto-advance spoken lines'],['onlineVoices','Allow online system voices'],['markers','Highlight active leads'],['instant','Instant interaction'],['rain','Rain & lightning visuals'],['reduced','Reduce motion'],['large','Larger dialogue']].map(([k,t],i)=>`<label class="setting">${t}<input aria-label="${t}" data-setting="${k}" ${i<4?'type="range" min="0" max="100" value="'+settings[k]+'"':'type="checkbox" '+(settings[k]?'checked':'')}></label>`).join('')+msg('Online voices may send game lines to your device’s speech provider.','note')+actions(btn('full','Fullscreen')+btn('help','How to play')+btn('close','Done','action primary')),'small',parent);break;
+  case 'voicepack':voicePack.display();break;
+  case 'cast':voices.menu();break;
   case 'credits':
     panel(key,'The Alibi Engine','Credits',
-    msg('An original detective adventure for Davy.')+msg('Story, code, interface and procedural score by ChatGPT. Environments, sprite art and portraits created with OpenAI image generation. The detective uses a six-frame sprite sheet. Lettering and lighting are drawn in code.')+
+    msg('An original detective adventure for Davy.')+msg('Story, code, interface, environmental sound and procedural score by ChatGPT. English voices are AI-generated using Supertonic 2 by Supertone and Piper with CSTR VCTK 0.92 by the University of Edinburgh (CC BY 4.0), edited and mixed for this game. Stereo ambiences generated with OpenAI Sound. Environments, sprite art and portraits created with OpenAI image generation. The detective uses a six-frame sprite sheet. Lettering and lighting are drawn in code.')+
     '<div class="line"></div>'+msg('Endings discovered · '+read('endings',[]).length+' / 4','aqua')+
     actions(btn('gallery','Artwork')+btn('help','How to play')+btn('close','Back','action primary')),'small');break;
   case 'help':
@@ -261,7 +289,7 @@ function openPanel(key){
       msg('Open the bag with I or right-click an item to inspect it. Tap the picture to zoom. On the bottom bar, select an item and then a target or a second item. Select it again to put it away.')+
       msg('Travel on the map. In the casebook, follow leads, review conversations and link pairs of evidence. Interviews let you present a record to a witness. Time moves with the story. You can always return.')+
       '<div class="line"></div>'+msg('M  Map  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
-      msg('Tab through targets. Enter selects. Space advances dialogue. Number keys select replies. F toggles fullscreen.','note')+actions(btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
+      msg('Tab through targets. Enter selects. Space advances dialogue. R replays the line. Choose voices under Settings → Voice cast. Number keys select replies. F toggles fullscreen.','note')+actions(btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
   case 'new':
     panel(key,'Start a new case?','New game',msg('Your autosave will be replaced. Manual saves and discovered endings stay on this device.')+actions(btn('start','Start over','action primary')+btn('close','Cancel')),'small');break;
   case 'load':case 'slots':{
@@ -371,6 +399,7 @@ function leadInterview(id){
   approach(standBy(id,x),()=>{
     dir=x>px?1:-1;hover='';attention=id;checkpoint();
     const who=interviews[id];
+    voices.readLines([[0,who.question]]);
     panel('interview','Present a record','Optional interview  /  '+places[n],
       '<div class="witness">'+pic(who.face)+'<div><div class="kicker">'+names[who.face]+'</div><h3>'+who.question+'</h3></div></div>'+
       '<div class="response" role="status">Pick a record from your casebook. You can try another if the witness disagrees.</div>'+
@@ -392,7 +421,7 @@ function book(){
   }else if(bookTab==='jobs'){
     body+=jobs();
   }else if(bookTab==='log'){
-    body+=state.history.length?state.history.slice().reverse().map(([i,s])=>`<div class="card"><span class="kicker">${names[i]}</span> ${s}</div>`).join(''):msg('No conversations yet.')
+    body+=state.history.length?state.history.slice().reverse().map(([i,s],j)=>`<div class="card"><span class="kicker">${names[i]}</span>${replayButton('listen:'+(state.history.length-1-j),'Replay '+names[i])} ${s}</div>`).join(''):msg('No conversations yet.')
   }else if(bookTab==='evidence'){
     body+=state.proof.length?`<div class="split">${state.proof.slice().reverse().map(k=>card(k)).join('')}</div>`:msg('Investigate the room to collect evidence.')
   }else{
@@ -475,7 +504,7 @@ function match(){
     set('link'+deduction);if(deduction===2)unlock(6);pair=[];deduction=-1;modal='';ui.innerHTML='';say(0,s);announce.push(t);refresh()
   }else{
     $('.feedback').textContent=['Compare two times from the same night.','Which two accounts mention a gull?','Compare the recorded voice with the physical gate log.'][deduction];
-    sound.play('fail')
+    sound.play('fail');voices.readLines([[0,$('.feedback').textContent]])
   }
 }
 const puzzleData={
@@ -489,7 +518,8 @@ const puzzleData={
 };
 const questions=[['Who drove the last train?',[7,6,0]],['Who closed the floodgate?',[6,1,7]],['Who certified the edited evidence?',[1,3,5]]];
 function puzzle(k){
-  minigame={id:k,value:state.drafts[k]||({wave:'13',points:'1001',dials:'000'})[k]||'',hint:false};drawPuzzle()
+  minigame={id:k,value:state.drafts[k]||({wave:'13',points:'1001',dials:'000'})[k]||'',hint:false};drawPuzzle();
+  if(k==='trial')voices.readLines([[17,questions[minigame.value.length][0]]])
 }
 function drawPuzzle(){
   const m=minigame,k=m.id,v=m.value,[name,desc,answer]=puzzleData[k];
@@ -535,6 +565,8 @@ function playPuzzle(input){
     m.error=k==='trial'?'That conflicts with the record. Try again.':'No match. Check the pattern and try again.'
   };
   m.error='';
+  if(input!=='hint'&&input!=='OK'&&k!=='melody')
+    sound.cue(({points:'switch',dials:'dial',wave:'dial',trial:'stamp'})[k]||'console')
   const solved=()=>{delete state.drafts[k];modal='';ui.innerHTML='';minigame=null;sound.play('clue');act(next);refresh()};
   if(input==='hint')m.hint=!m.hint;
   else if(input==='OK'){
@@ -546,8 +578,9 @@ function playPuzzle(input){
   else if(k==='memory'){
     if(/^[123]$/.test(input)&&!v.includes(input))v+=input
   }else if(k==='trial'){
-    if(input!==target[v.length]){fail();drawPuzzle();return}
-    v+=input;m.hint=false;if(v===target){solved();return}
+    if(input!==target[v.length]){fail();drawPuzzle();voices.readLines([[0,names[+input]],[17,m.error]]);return}
+    v+=input;m.hint=false;if(v===target){spokenChoice=names[+input];solved();return}
+    voices.readLines([[0,names[+input]],[17,questions[v.length][0]]])
   }else if(k==='pin'||k==='melody'){
     if(k==='melody')sound.play('note',[57,60,64,69][+input-1]);
     if(v.length===4)m.error=k==='melody'?'Four notes entered. Play back or reset.':'Four digits entered. Confirm or clear the entry.';else v+=input
@@ -599,10 +632,12 @@ function endScreen(){
   modal='epilogue';hud.innerHTML=spots.innerHTML='';
   const [name,,...paras]=ends[state.end];
   const news=f('public')?'Finch prints my name beside Mira’s. We both face a hearing.':'Finch leaves two blank spaces in the morning edition. The city fills them with rumors.';
+  epilogueLines=[...paras,news,...codaLines().flatMap(line=>recordings.index[takeKey(0,line)]?[line]:line.split(/(?<=\.) +/))].filter(Boolean).map(s=>[0,s]);
+  voices.readLines(epilogueLines);
   ui.innerHTML=`<section class="end"><div><div class="kicker">Dawn / ${read('endings',[]).length} of 4 endings</div><h1>${name}</h1>
-   <div class="passage" tabindex="0">${paras.map(p=>msg(p)).join('')}${msg(news,'note')}${coda()}</div><div class="line"></div>
+   <div class="passage" tabindex="0">${paras.map(p=>msg(p)).join('')}${msg(news,'note')}${codaLines().map(s=>msg(s,'note')).join('')}</div><div class="line"></div>
    <div class="micro">${state.visited.length} / 24 sites &nbsp; · &nbsp; ${state.proof.length} clues &nbsp; · &nbsp; ${countSide()} / 5 side cases</div>
-   ${actions(btn('revisit','Return to the Engine','action primary')+btn('title','Main menu'))}</div></section>`
+    ${actions(replayButton('repeat','Replay ending')+(voices.enabled()?btn('silence','Stop voice'):'')+btn('revisit','Return to the Engine','action primary')+btn('title','Main menu'))}</div></section>`
   watchScroll()
 }
 async function fullscreen(){
@@ -613,7 +648,17 @@ function markTarget(id){
   $('[data-a="spot:'+id+'"]')?.classList.add('enroute')
 }
 function command(a){
-  const [k,v]=a.split(':');sound.boot();if(k!=='play')sound.play('click');
+  const [k,v]=a.split(':');sound.boot();
+  if(k==='silence'){voices.stop();return}
+  if(k==='repeat'){
+    if(modal==='dialog')voices.readLines([state.chat.lines[state.chat.index]]);
+    if(modal==='epilogue')voices.readLines(epilogueLines);
+    return
+  }
+  if(k==='listen'){if(state.history[+v])voices.readLines([state.history[+v]]);return}
+  if(k==='audition'){voices.sample(+v);return}
+  if(!['dialog','epilogue'].includes(modal)&&k!=='full')voices.stop();
+  if(k!=='play'&&k!=='advance'&&k!=='answer'&&k!=='scan')sound.play('click');
   if(k==='advance'){advance();return}
   if(k==='answer'){advance(a.slice(7));return}
   if(k==='play'){playPuzzle(v);return}
@@ -630,6 +675,7 @@ function command(a){
   }
   stopWalk();
   switch(k){
+    case 'voicemode':voicePack.action(v);return;
     case 'mute':
       settings.muted=!settings.muted;saveAs('settings',settings);sound.mix();if(titleMode)title();return;
     case 'full':fullscreen();return;
@@ -660,7 +706,7 @@ function command(a){
       modal=back='';ui.innerHTML='';showScan=true;selected='';refresh();
       hover=v;markTarget(v);$('[data-a="spot:'+v+'"]')?.focus?.({preventScroll:true});return;
     case 'go':travel(+v);refresh();return;
-    case 'scan':showScan=!showScan;refresh();return;
+    case 'scan':showScan=!showScan;if(showScan)sound.cue('scan');refresh();return;
     case 'book':bookTab='leads';deduction=-1;pair=[];openPanel('book');return;
     case 'tab':bookTab=v;deduction=-1;pair=[];book();return;
     case 'link':deduction=+v;pair=[];book();return;
@@ -691,7 +737,10 @@ stage.addEventListener('pointerover',e=>{
 stage.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]')){hover='';focusText()}});
 stage.addEventListener('input',e=>{
   const k=e.target.dataset.setting;if(!k)return;
-  settings[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;applySettings();saveAs('settings',settings)
+  settings[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;
+  if(['voice','onlineVoices','muted'].includes(k))voices.stop();
+  if(k==='onlineVoices')voices.refreshCast();
+  applySettings();saveAs('settings',settings)
 });
 stage.addEventListener('contextmenu',e=>{
   e.preventDefault();
@@ -703,6 +752,8 @@ stage.addEventListener('contextmenu',e=>{
 window.addEventListener('keydown',e=>{
   if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;
   const k=e.key.toLowerCase();
+  if(e.target.closest?.('select'))return;
+  if(k==='r'&&(modal==='dialog'||modal==='epilogue')){e.preventDefault();command('repeat');return}
   if(k==='f'){e.preventDefault();fullscreen();return}
   if(k==='escape'){
     if(modal)dismiss();

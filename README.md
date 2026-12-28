@@ -10,9 +10,15 @@ Vesper City, 2187. A dead engineer hires private investigator Silas Vale. By daw
 
 [Play The Alibi Engine](https://the-alibi-engine.davyschroeder.nl/) · [Cloudflare mirror](https://the-alibi-engine.invict.workers.dev/). Saves are local to the browser and the address where you play.
 
-Download the repository with **Code → Download ZIP**, extract it, then open **index.html** in a modern browser. No installation, build, server or network connection is required. Keep the scripts, assets and artwork folders beside the HTML file.
+For a complete offline copy, download the repository with **Code → Download ZIP**, extract it and run `node portable.cjs` once. Open **The-Alibi-Engine.html** in a modern browser. The single file includes the voices, stereo effects and artwork. Opening the folder’s **index.html** directly also works for the story, but browsers can block local audio files. Use the website, the portable build or a localhost server for the full mix.
 
-The game is in English. A mouse, touchscreen or keyboard works. For phones, turn the screen sideways. Audio starts after the first interaction. Turn off **Rain & lightning visuals** in Settings to keep other animations running. Reduce motion also hides the weather. The effects volume controls the sound separately.
+The game is in English. A mouse, touchscreen or keyboard works. For phones, turn the screen sideways. Audio starts after the first interaction. Turn off **Rain & lightning visuals** in Settings to keep other animations running. Reduce motion also hides the weather. Adjust **Rain & ambience** separately from effects, voices and music.
+
+## English voices.
+
+Choose **Download voices** on your first new game or continue with audio enabled. The optional 18.9 MB pack contains 494 AI-generated English clips for 18 characters. No speech models run on the player’s device. Subtitles stay on. **Device voices** uses the browser’s speech service where available. Online system voices are opt-in. **Text only** keeps the soundtrack and effects.
+
+Open **Settings → English voices** to change modes, resume an interrupted download or remove the pack without losing your save. **Settings → Voice cast** lets you preview each character. Dialogue lowers the other sounds automatically. Tap the speaker or press **R** to hear a line again. Turn on **Auto-advance spoken lines** to listen through a conversation until a choice or the last line.
 
 ## Artwork.
 
@@ -39,6 +45,7 @@ The game is in English. A mouse, touchscreen or keyboard works. For phones, turn
 | Esc | Stop walking, go back, deselect or pause |
 | Tab / Enter | Focus and activate controls |
 | Space / 1–3 | Advance dialogue or choose a reply |
+| R | Replay dialogue or ending |
 | 0–9 / Backspace / Enter | Enter a code, erase a digit or confirm the code |
 | 1–4 | Play notes, switch signals or choose testimony |
 | F | Fullscreen |
@@ -49,6 +56,7 @@ The game uses classic browser scripts, Canvas 2D and Web Audio. No package insta
 
 - Run `node test/playthrough.cjs` to exercise the two investigation orders, saves, puzzles and endings in a stub DOM. It also walks to all 99 targets and verifies responses and facing directions.
 - Run `node test/smoke.cjs` with Google Chrome installed to verify the offline build in a real browser. Set CHROME to the executable if needed.
+- Run `node test/voices.cjs` with the same Chrome and Playwright setup as the browser test. It checks download consent, recovery, storage, decoding, playback and removal. See [the audio notes](sound/README.md) for credits, casting and editing a take.
 - Run `node test/browser.cjs` with Chrome and the development dependency `playwright-core@1.58.2` installed. It exercises desktop and emulated touch input through all four endings, including interviews, the evidence board, saved games, and screen geometry checks. Set `GAME_SHOTS` to an output folder to save screenshots.
 - Run `node portable.cjs` to generate a single self-contained offline HTML file. Node is only needed for development.
 - [HANDOFF.md](HANDOFF.md) describes the game state and the file layout. [ART.md](ART.md) contains the original artwork prompts.

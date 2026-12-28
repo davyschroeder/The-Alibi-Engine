@@ -8,8 +8,11 @@ for(const dir of ['assets','artwork']){
     data[id]='data:image/webp;base64,'+fs.readFileSync(path.join(__dirname,dir,name)).toString('base64')
   }
 }
+const sounds=Object.fromEntries(fs.readdirSync(path.join(__dirname,'sound')).filter(name=>/\.(mp3|bin)$/.test(name))
+  .map(name=>[name,fs.readFileSync(path.join(__dirname,'sound',name)).toString('base64')]));
 const html=read('index.html').replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css')+'</style>').replace(/<script src="(\w+\.js)"><\/script>/g,(_,file)=>{
   let code=read(file);
+  if(file==='audio.js')code='const bundledSounds='+JSON.stringify(sounds)+';\n'+code;
   if(file==='art.js')code='const bundled='+JSON.stringify(data)+';\n'+code;
   return '<script>\n'+code+'\n</script>';
 });

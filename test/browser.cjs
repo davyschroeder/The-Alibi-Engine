@@ -51,7 +51,7 @@ async function test(browser,phone){
     const rain=page.locator('[data-setting=rain]');
     await rain.uncheck();await press('close');await page.reload();await press('settings');
     assert.equal(await rain.isChecked(),false);await rain.check();await press('close');
-    await press('new');await shot('intro');await skip();await press('scan');await shot('office');
+    await press('new');await shot('voices');await press('voicemode:cast');await page.locator('.chat').waitFor();await shot('intro');await skip();await press('scan');await shot('office');
     await press('spot:phone');await skip();await shot('call');
     if(!phone){
       const pose=()=>page.evaluate(()=>[px,dir,attention]);
@@ -239,7 +239,7 @@ async function test(browser,phone){
   finally{await page.close()}
 }
 (async()=>{
-  const browser=await chromium.launch({channel:'chrome',headless:true});
+  const browser=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:'chrome'}),headless:true});
   try{await Promise.all([test(browser,false),test(browser,true)])}
   finally{await browser.close();fs.rmSync(temp,{recursive:true,force:true})}
 })().catch(err=>{console.error(err);process.exitCode=1});

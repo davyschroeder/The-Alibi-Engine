@@ -12,7 +12,35 @@ function element(id){
 const saves=new Map();
 const sandbox={console,assert,Image:class {},window:{addEventListener:noop},document:{addEventListener:noop,querySelector:element,querySelectorAll:()=>[]},matchMedia:()=>({matches:false}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v)}};
 const game=vm.createContext(sandbox);
-for(const file of ['audio','weather','layers','gait','art','case','inspection','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
+for(const file of ['audio','recordings','voicepack','voices','weather','layers','gait','art','case','inspection','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
+// Validate the real scripts against the published ranges, even on a silent CI host.
+const pack=vm.runInContext('recordings',game);
+const seen=new Set(),crypto=require('node:crypto');
+for(const [n,[file,size,digest]] of pack.files.entries()){
+  const data=fs.readFileSync(path.join(gameRoot,'sound',file));
+  assert.equal(data.length,size);
+  assert.equal(crypto.createHash('sha256').update(data).digest('hex'),digest);
+  let next=0;
+  for(const [bank,offset,len] of Object.values(pack.index).filter(v=>v[0]===n).sort((a,b)=>a[1]-b[1])){
+    assert.equal(offset,next);
+    assert.equal(data.toString('ascii',offset,offset+3),'ID3');
+    next+=len
+  }
+  assert.equal(next,size)
+}
+sandbox.coverage=seen;
+vm.runInContext(`
+  const originalRead=voices.readLines;
+  voices.readLines=(lines,after)=>{
+    for(const [who,line] of lines){
+      if(!line)continue;
+      const key=takeKey(who,line);
+      assert.ok(recordings.index[key],names[who]+' has no recording for '+line);
+      coverage.add(who)
+    }
+    originalRead(lines,after)
+  }
+`,game);
 function exercise(){
   settings.instant=true;
   const cmd=a=>{
@@ -309,3 +337,6 @@ function exercise(){
   console.log('PASS market walking speed and single arrival at 4–120 fps.');
 }
 vm.runInContext('('+exercise.toString()+')()',game,{filename:'exercise.js'});
+assert.equal(seen.size,18);
+vm.runInContext('recordings.previews.forEach((s,i)=>assert.ok(recordings.index[takeKey(i,s)]))',game);
+console.log('PASS',Object.keys(pack.index).length,'indexed clips,',seen.size,'speakers, all visited dialogue paths and 18 previews.');

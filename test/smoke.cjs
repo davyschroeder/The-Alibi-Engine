@@ -151,7 +151,7 @@ function exercisePage(){
       if(preload.some(image=>!image.complete||!image.naturalWidth))throw Error('Missing artwork');
       checkWeather();checkLayers();
       click('settings');document.querySelector('[data-setting="instant"]').click();click('close');
-      click('new');requireVisible('.portrait');click('advance');click('advance');
+      click('new');click('voicemode:off');requireVisible('.portrait');click('advance');click('advance');
       checkOffice();
       click('scan');requireVisible('.tag');click('spot:phone');
       for(let i=0;i<3;i++)click('advance');
@@ -187,7 +187,7 @@ try{
     '--headless','--disable-gpu','--no-first-run','--disable-background-networking',
     '--window-size=1280,800','--user-data-dir='+join(dir,'profile'),'--virtual-time-budget=12000',
     '--autoplay-policy=no-user-gesture-required','--dump-dom',pathToFileURL(file).href
-  ],{encoding:'utf8',timeout:45000,maxBuffer:16000000,stdio:['ignore','pipe','pipe']});
+  ],{encoding:'utf8',timeout:45000,maxBuffer:55000000,stdio:['ignore','pipe','pipe']});
   if(!/<body[^>]*>\s*BROWSER_PASS/.test(out))throw Error(out.match(/<body[^>]*>\s*BROWSER_FAILURE[^<]*/)?.[0]||'Incomplete run. '+out.slice(out.indexOf('<body'),out.indexOf('<body')+410)+' … '+out.slice(-300));
   console.log('PASS offline Chrome, all assets, 48 stride samples, all inspection illustrations, live and still cast, rain masks and animation, first case, map, inventory, two puzzles, deduction, save and resume.');
 }finally{

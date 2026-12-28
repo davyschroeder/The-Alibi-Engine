@@ -1,5 +1,12 @@
 # The Alibi Engine
 
+## The English cast and sound mix · 28 December 2026.
+
+- Keep actor indices in case.js stable. The speaker and exact subtitle select an MP3 range in recordings.js. Update tools/cues.json and rebuild the audio when dialogue changes, including choice text, case variants, testimony and endings. See [sound/README.md](sound/README.md).
+- Hosted builds fetch the cast after consent. voicepack.js checks content hashes in secure contexts and caches the files by content name. An interrupted install can reuse complete banks. The portable build embeds all banks. Neither mode needs model weights. Device speech is optional.
+- voices.js cancels the previous queue on skip, drives mouth motion from speech level and restores the mix after playback. Automatic advance stops at choices and the end of each exchange. Keep speech out of story state so silent play and old saves keep working.
+- Run test/playthrough.cjs for coverage of spoken lines and bank integrity, test/voices.cjs for the hosted download and every MP3, and both browser and smoke tests for the portable game. Deploy the sound folder’s MP3 and BIN files with the root scripts, styles, HTML and both image folders.
+
 ## Vesper City illustrations and character animation · 27 December 2026.
 
 - Keep the four WebP files in artwork/ alongside assets/. Credits → Artwork opens the gallery. The room preloads its own illustration. Dialogue uses a zero-based illustratedLine for Len’s first tip, the recovered memorial crane and the first vault greeting. Older saves without a line still play normally. A missing image leaves the dialogue and scene accessible.
@@ -57,12 +64,12 @@
 
 ## Initial playable version · 14 December 2026
 
-A self-contained English point-and-click adventure. No server, analytics, external fonts or runtime downloads. Open index.html directly. Run node portable.cjs to build an offline distribution in one file.
+A self-contained English point-and-click adventure. No account, analytics or external fonts. Run node portable.cjs to build an offline distribution with all audio in one file.
 
 - **case.js** defines the 24 stages, hotspot bounds, inventory, evidence, quest state, ordered leads and dialogue. Each action goes through interact, act and refresh. Escape and dismiss should leave every required object recoverable. Keep item and evidence IDs stable across saves.
 - **game.js** handles the menus, map, inventory, journal, comparison puzzle, six challenges, endings and save slots. Storage keys begin with alibi-engine.1. The chat is serializable, a puzzle in progress restarts at its entry point on reload.
 - **art.js** draws a scene at 832 × 468. Location IDs map to numbered WebP files. Hotspots and the light lists use percentages. Heights and base lines tune each sprite to the room. Movement is along one foreground plane. Background characters are part of the paintings. The playable detective has six separate frames including four walking poses. Interaction is possible through both pointer targets and keyboard buttons.
-- **audio.js** uses oscillators, filters, noise and a delay line. A user gesture starts audio. There is no recorded dialogue.
+- **audio.js** mixes dialogue, stereo ambience, location-specific effects and the procedural score. A user gesture starts audio.
 - **test/playthrough.cjs** replays the main route in two orders, exercises item use and deduction, visits all areas, and tests the four outcomes. It uses no packages or network access.
 - **ART.md** lists every raster asset and its source prompt.
 
