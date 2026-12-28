@@ -28,6 +28,7 @@ const icons={
   gear:'M9 5l1-3h4l1 3 3 1 3 0 1 4-2 2 2 3-2 4-4-1-2 4h-4l-2-4-4 1-2-4 2-3-2-3 2-4 3 1z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
   menu:'M3 5h18 M3 12h18 M3 19h18',x:'M5 5l14 14 M19 5L5 19',arrow:'M4 12h15 M13 5l7 7-7 7',
   full:'M3 9V3h6 M15 3h6v6 M21 15v6h-6 M9 21H3v-6',
+  pad:'M7 5h10q3 0 4 5l1 7q0 4-4 1l-3-3H9l-3 3Q2 21 2 17l1-7q1-5 4-5z M6 10h4 M8 8v4 M15 11h.2 M18 9h.2',
   sound:'M3 9h4l6-5v16l-6-5H3z M16 8q4 4 0 8 M19 5q6 7 0 14',
   muted:'M3 9h4l6-5v16l-6-5H3z M16 10l5 5 M21 10l-5 5',
   hint:'M9 18v-2c0-2-4-3-4-7a7 7 0 0 1 14 0c0 4-4 5-4 7v2z M10 22h4',
@@ -113,11 +114,12 @@ function title(){
     <canvas class="logo" width="212" height="107" role="img" aria-label="The Alibi Engine"></canvas>
     <div class="options" style="${commands.length>4?'top:52.5%':''}">${commands.map(([a,t])=>btn(a,'<canvas></canvas>','',`aria-label="${t}"`)).join('')}</div>
     <div class="date"><i></i> Vesper City &nbsp; / &nbsp; 2187</div>
-    <div class="controls">${sym('mute',settings.muted?'muted':'sound','Toggle sound')}${sym('full','full','Fullscreen')}</div>
+    <div class="controls">${sym('padguide','pad','Controller layout')}${sym('mute',settings.muted?'muted':'sound','Toggle sound')}${sym('full','full','Fullscreen')}</div>
     </section>`;
   drawLogo();menuWords(0);
   document.querySelectorAll('.options button').forEach((el,k)=>{
-    el.onmouseenter=el.onfocus=()=>{menuIndex=k;menuWords(k)}
+    el.onmouseenter=()=>{if(!stage.classList.contains('gamepad')){menuIndex=k;menuWords(k)}};
+    el.onfocus=()=>{menuIndex=k;menuWords(k)}
   })
 }
 function begin(data){
@@ -274,10 +276,11 @@ function openPanel(key){
       tip(steps()[0][1])+`<div class="split">${[['close','Resume'],['slots','Save & load'],['settings','Settings'],['help','How to play'],['full','Fullscreen'],['title','Main menu']].map(([k,t],i)=>btn(k,t,'action'+(i?'':' primary'))).join('')}</div><div class="line"></div>${msg(canStore?'Progress saved automatically on this device.':'Storage unavailable. Saves last only in this tab.','note')}`,'small');break;
   case 'settings':
     panel(key,'Settings','The Alibi Engine',
-      actions(btn('voicepack','English voices · '+({cast:'Cast',device:'Device',off:'Off'}[settings.voiceMode]||'Choose'),'action primary')+btn('cast','Voice cast'))+
+      actions(btn('voicepack','English voices · '+({cast:'Cast',device:'Device',off:'Off'}[settings.voiceMode]||'Choose'),'action primary')+btn('cast','Voice cast')+btn('padguide','Controller'))+
       [['voice','Voices'],['music','Music'],['fx','Sound effects'],['ambience','Rain & ambience'],['muted','Mute all audio'],['autoVoice','Auto-advance spoken lines'],['onlineVoices','Allow online system voices'],['markers','Highlight active leads'],['instant','Instant interaction'],['rain','Rain & lightning visuals'],['reduced','Reduce motion'],['large','Larger dialogue']].map(([k,t],i)=>`<label class="setting">${t}<input aria-label="${t}" data-setting="${k}" ${i<4?'type="range" min="0" max="100" value="'+settings[k]+'"':'type="checkbox" '+(settings[k]?'checked':'')}></label>`).join('')+msg('Online voices may send game lines to your device’s speech provider.','note')+actions(btn('full','Fullscreen')+btn('help','How to play')+btn('close','Done','action primary')),'small',parent);break;
   case 'voicepack':voicePack.display();break;
   case 'cast':voices.menu();break;
+  case 'padguide':controllerGuide();break;
   case 'credits':
     panel(key,'The Alibi Engine','Credits',
     msg('An original detective adventure for Davy.')+msg('Story, code, interface, environmental sound and procedural score by ChatGPT. English voices are AI-generated using Supertonic 2 by Supertone and Piper with CSTR VCTK 0.92 by the University of Edinburgh (CC BY 4.0), edited and mixed for this game. Stereo ambiences generated with OpenAI Sound. Environments, sprite art and portraits created with OpenAI image generation. The detective uses a six-frame sprite sheet. Lettering and lighting are drawn in code.')+
@@ -289,7 +292,7 @@ function openPanel(key){
       msg('Open the bag with I or right-click an item to inspect it. Tap the picture to zoom. On the bottom bar, select an item and then a target or a second item. Select it again to put it away.')+
       msg('Travel on the map. In the casebook, follow leads, review conversations and link pairs of evidence. Interviews let you present a record to a witness. Time moves with the story. You can always return.')+
       '<div class="line"></div>'+msg('M  Map  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
-      msg('Tab through targets. Enter selects. Space advances dialogue. R replays the line. Choose voices under Settings → Voice cast. Number keys select replies. F toggles fullscreen.','note')+actions(btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
+      msg('Tab through targets. Enter selects. Space advances dialogue. R replays the line. Choose voices under Settings → Voice cast. Number keys select replies. F toggles fullscreen.','note')+actions(btn('padguide','Controller')+btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
   case 'new':
     panel(key,'Start a new case?','New game',msg('Your autosave will be replaced. Manual saves and discovered endings stay on this device.')+actions(btn('start','Start over','action primary')+btn('close','Cancel')),'small');break;
   case 'load':case 'slots':{
@@ -730,11 +733,12 @@ stage.addEventListener('click',e=>{
   }
 });
 stage.addEventListener('pointerover',e=>{
+  if(stage.classList.contains('gamepad'))return;
   const b=e.target.closest('[data-tip]');if(!b)return;
   if(b.classList.contains('spot'))hover=b.dataset.a.slice(5);
   focusText(hover&&!selected?'':b.dataset.tip,b.classList.contains('slot')?b.dataset.a.slice(5):'')
 });
-stage.addEventListener('pointerout',e=>{if(e.target.closest('[data-tip]')){hover='';focusText()}});
+stage.addEventListener('pointerout',e=>{if(!stage.classList.contains('gamepad')&&e.target.closest('[data-tip]')){hover='';focusText()}});
 stage.addEventListener('input',e=>{
   const k=e.target.dataset.setting;if(!k)return;
   settings[k]=e.target.type==='checkbox'?e.target.checked:+e.target.value;

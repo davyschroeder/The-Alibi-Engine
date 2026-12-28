@@ -224,7 +224,7 @@ function land(){
   px=goal;walk=pace=0;
   const cb=arrive;arrive=null;tracking='';cb?.()
 }
-function approach(x,doNext=null,target=''){
+function approach(x,doNext=null,target='',manual=false){
   // The press operator and the mechanic stand behind narrow workbenches.
   // Cross in front of them, but don't park directly over their faces.
   if(!target&&(state.room===16||state.room===23)){
@@ -236,9 +236,29 @@ function approach(x,doNext=null,target=''){
   if(direction)dir=direction;
   route=gait.plan(walk+Math.abs(dest-px),stepSize(state.room),walk,walk?route:[0]);
   goal=dest;arrive=doNext;tracking=target;attention='';
-  if(settings.instant||settings.reduced||Math.abs(px-goal)<3)land()
+  drive=manual?1:0;
+  if((settings.instant&&!manual)||settings.reduced||Math.abs(px-goal)<3)land()
 }
-function stopWalk(){goal=px;arrive=null;walk=pace=0;tracking=''}
+function stopWalk(){goal=px;arrive=null;drive=walk=pace=0;tracking=''}
+// Plan a full stride only on direction changes. The stick controls the speed
+// along that same path, so heels and wet footfalls stay in step.
+let drive=0;
+function steer(value){
+  if(!value){
+    if(!drive)return;
+    drive=0;
+    if(pace<25||px===goal){stopWalk();checkpoint();return}
+    const braking=Math.min(Math.abs(goal-px),pace*pace/1640);
+    goal=px+dir*braking;arrive=checkpoint;
+    checkpoint();return
+  }
+  const side=Math.sign(value);
+  if(!drive||side!==dir){
+    $('.enroute')?.classList.remove('enroute');
+    approach(side>0?832:0,checkpoint,'',true)
+  }
+  drive=.37+.63*Math.abs(value)
+}
 const wetStreets=new Set([1,3,6,9,10,11,15]);
 const metalFloor=new Set([7,10,11,15,20,22]);
 const ripples=[];
@@ -275,7 +295,7 @@ function moveActor(dt){
   const room=state.room,h=heights[room],remaining=Math.abs(goal-px);
   const s=gait.progress(route,walk),i=Math.floor(s);
   const length=route[i+1]-route[i];
-  const limit=Math.min(217,h*.71)*Math.min(1,Math.max(.38,length/stepSize(room))**.8);
+  const limit=Math.min(217,h*.71)*(drive||1)*Math.min(1,Math.max(.38,length/stepSize(room))**.8);
   const old=pace;
   pace=Math.min(limit,pace+dt*790,Math.sqrt(2*820*remaining));
   const travel=Math.min(remaining,dt*(old+pace)*.5);
@@ -774,7 +794,7 @@ function drawFrame(ms){
   if(ms-lastTick<(px===goal?1000/48:15))return;
   const dt=lastTick?(ms-lastTick)/1000:0;lastTick=ms;
   if(typeof modal!=='undefined'&&modal==='gallery')return;
-  const paused=!titleMode&&typeof modal!=='undefined'&&['pause','settings','cast','voicepack','help','slots','overwrite','load'].includes(modal);
+  const paused=!titleMode&&typeof modal!=='undefined'&&['pause','settings','cast','voicepack','help','padguide','slots','overwrite','load'].includes(modal);
   // Arrival can change the room. Finish it before sampling any scene data.
   if(!paused)advanceScene(dt);
   if(!titleMode&&state.chat&&state.chat.index===state.chat.illustratedLine&&$('.storyArt.ready'))return;

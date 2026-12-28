@@ -1,5 +1,12 @@
 # The Alibi Engine
 
+## Controller support · 28 December 2026.
+
+- Load controller.js after game.js. It reads browser gamepad snapshots, sends actions through the same buttons as pointer play and restores focus by action after a redraw. Keep controller focus and axis state out of saves. Overlay controls take priority over the world.
+- The D-pad uses rendered button positions. Bumpers traverse the whole list, including partially hidden controls. Hold to repeat navigation. Confirm and back are edge-triggered. The right stick scrolls the active reading pane or moves the zoomed inventory image.
+- Direct movement calls steer in art.js. Direction changes plan a new path. Stick deflection changes pace without resetting stride, and release brakes before saving the final pose. Reduce motion uses target navigation. Confirming while moving waits for the stick to return to neutral before another manual move.
+- Test with `node test/controller.cjs` and the same Chrome setup as test/browser.cjs. It emulates a controller at the browser boundary and plays the portable build through all seven puzzles, interviews, inventory combinations and endings. Physical controller mapping and browser audio activation still depend on the target device.
+
 ## The English cast and sound mix · 28 December 2026.
 
 - Keep actor indices in case.js stable. The speaker and exact subtitle select an MP3 range in recordings.js. Update tools/cues.json and rebuild the audio when dialogue changes, including choice text, case variants, testimony and endings. See [sound/README.md](sound/README.md).

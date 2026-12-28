@@ -12,7 +12,27 @@ Vesper City, 2187. A dead engineer hires private investigator Silas Vale. By daw
 
 For a complete offline copy, download the repository with **Code → Download ZIP**, extract it and run `node portable.cjs` once. Open **The-Alibi-Engine.html** in a modern browser. The single file includes the voices, stereo effects and artwork. Opening the folder’s **index.html** directly also works for the story, but browsers can block local audio files. Use the website, the portable build or a localhost server for the full mix.
 
-The game is in English. A mouse, touchscreen or keyboard works. For phones, turn the screen sideways. Audio starts after the first interaction. Turn off **Rain & lightning visuals** in Settings to keep other animations running. Reduce motion also hides the weather. Adjust **Rain & ambience** separately from effects, voices and music.
+The game is in English. Play with a controller, mouse, touchscreen or keyboard. For phones, turn the screen sideways. Turn off **Rain & lightning visuals** in Settings to keep other animations running. Reduce motion also hides the weather. Adjust **Rain & ambience** separately from effects, voices and music.
+
+## Controller.
+
+Connect a standard browser gamepad by Bluetooth or USB. With the game tab active, press a button. The title screen has a controller icon. You can also open **Settings → Controller**. If the browser blocks audio, tap the audio prompt or press a key once. Switching to touch, mouse or keyboard hides controller prompts.
+
+| Action | Xbox layout | PlayStation layout |
+| --- | --- | --- |
+| Walk at variable speed | Left stick | Left stick |
+| Select a target, navigate menus or adjust a slider | D-pad | D-pad |
+| Investigate, confirm or advance | A | Cross |
+| Stop, put away, back or pause | B | Circle |
+| Scan, replay a line, use or combine the inspected item | X | Square |
+| Open or close inventory | Y | Triangle |
+| Cycle targets or controls | LB / RB | L1 / R1 |
+| Open map / casebook, or cycle tabs or carried items | LT / RT | L2 / R2 |
+| Scroll text or pan an enlarged item | Right stick | Right stick |
+| Pause or resume exploration | Menu | Options |
+| Controller guide at the title or in a room | View | Create / Share |
+
+Use the shoulder buttons to reach every interaction point in a room. To combine objects, choose the first item in the bag, use it, reopen the bag and inspect the second. Choose **Combine with**. With **Reduce motion** enabled, the left stick moves the selection and Silas reaches the selected target instantly.
 
 ## English voices.
 
@@ -57,6 +77,7 @@ The game uses classic browser scripts, Canvas 2D and Web Audio. No package insta
 - Run `node test/playthrough.cjs` to exercise the two investigation orders, saves, puzzles and endings in a stub DOM. It also walks to all 99 targets and verifies responses and facing directions.
 - Run `node test/smoke.cjs` with Google Chrome installed to verify the offline build in a real browser. Set CHROME to the executable if needed.
 - Run `node test/voices.cjs` with the same Chrome and Playwright setup as the browser test. It checks download consent, recovery, storage, decoding, playback and removal. See [the audio notes](sound/README.md) for credits, casting and editing a take.
+- Run `node test/controller.cjs` with the same setup to play from the title through all four endings with simulated Gamepad API input. Set `GAME_SHOTS` for screenshots.
 - Run `node test/browser.cjs` with Chrome and the development dependency `playwright-core@1.58.2` installed. It exercises desktop and emulated touch input through all four endings, including interviews, the evidence board, saved games, and screen geometry checks. Set `GAME_SHOTS` to an output folder to save screenshots.
 - Run `node portable.cjs` to generate a single self-contained offline HTML file. Node is only needed for development.
 - [HANDOFF.md](HANDOFF.md) describes the game state and the file layout. [ART.md](ART.md) contains the original artwork prompts.

@@ -311,5 +311,5 @@ const sound = (() => {
   }
   document.addEventListener('visibilitychange',mix);
   function focus(active){if(active!==talking){talking=active;mix()}}
-  return {boot,mix,scene,play,cue,focus,storm,decode,speak};
+  return {boot,mix,scene,play,cue,focus,storm,decode,speak,needsGesture:()=>ac?.state==='suspended'};
 })();

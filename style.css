@@ -406,3 +406,62 @@ button.pinned:hover{background:#fff0d6;color:#420c0b}
 .roleSample .portrait{width:4cqw;height:4cqw}
 .roleSample strong{flex:1}
 @media (hover:none){.castIntro .portrait{width:7cqw;height:7cqw}.roleSample .portrait{width:6cqw;height:6cqw}}
+
+/* Controller prompts only occupy space while the controller is in use. */
+.bindings{display:grid;grid-template-columns:16cqw 1fr;margin:.9cqw 0;line-height:1.26}
+.bindings>*{padding:.51cqw 0;border-bottom:1px solid #263448}
+.bindings b{color:var(--ice)}
+.padTips{display:none}
+.gamepad{cursor:none}
+.gamepad button,.gamepad input,.gamepad .lightbox{cursor:none}
+.gamepad .menu[data-controls]:after{
+  content:attr(data-controls);position:absolute;bottom:5.5%;left:50%;transform:translateX(-50%);
+  color:var(--ice);background:#070914db;border:1px solid #415364;
+  padding:.55cqw 1.15cqw;white-space:pre;font-size:1.15cqw;font-weight:bold
+}
+.gamepad .options button:not(.padFocus):before{opacity:0}
+.gamepad .padFocus:not(.spot),.gamepad .setting:has(.padFocus){
+  outline:.21cqw solid var(--ice);outline-offset:-.2cqw;box-shadow:inset 0 0 0 .36cqw #071421,0 0 .62cqw #61eeea45;
+  background-color:#103138;color:#f7fff0
+}
+.gamepad .options button.padFocus{outline:0;background:linear-gradient(90deg,transparent,#1a293385,transparent);box-shadow:none}
+.gamepad .padFocus.primary,.gamepad .padFocus.tone{color:var(--ink);background:var(--ice)}
+.gamepad .padFocus.pocket{border-color:var(--ice)}
+.gamepad .padFocus:is(input,select){outline-offset:.14cqw;box-shadow:none}
+.gamepad .setting:has(.padFocus){padding-inline:.7cqw}
+.gamepad .spot{outline:none}
+.gamepad .spot.padFocus{z-index:5}
+.gamepad .spot.padFocus .tag,.gamepad .spot.padFocus .dot{display:block}
+.gamepad .spot.padFocus .tag{border-color:var(--ice);background:#06141af5;color:white;box-shadow:0 0 0 1px #0e2225}
+.gamepad .spot.padFocus .dot{
+  width:1.12cqw;height:1.12cqw;background:var(--ice);box-shadow:0 0 0 .13cqw var(--ice),0 0 .68cqw .25cqw #08222d
+}
+.gamepad #spots:not(.reveal) .spot:not(.padFocus) .tag,
+.gamepad #spots:not(.reveal) .spot:not(.padFocus,.lead) .dot{display:none}
+.gamepad #spots:not(.reveal) .padFocus .dot:before{display:none}
+.gamepad #spots:not(.reveal) .spot.padFocus .tag:before,
+.gamepad [data-pad]:before,.gamepad .chat .padFocus:before{
+  content:attr(data-pad);color:var(--ice);background:#08191f;display:inline-grid;place-items:center;
+  min-width:1.68cqw;height:1.68cqw;border:1px solid #60cfc8;letter-spacing:0;border-radius:.42cqw;
+  line-height:1;font-size:1.16cqw;font-weight:bold;padding:0 .22cqw;flex-shrink:0;box-sizing:border-box
+}
+.gamepad #spots:not(.reveal) .spot.padFocus .tag:before,.gamepad .chat .padFocus:before{content:var(--accept,'A')}
+.gamepad[data-accept='×']{--accept:'×'}
+.gamepad .spot.padFocus .tag:before{margin-right:.5cqw;vertical-align:middle}
+.gamepad .tool[data-pad] svg,.gamepad .bag .empty{display:none}
+.gamepad .bottom [data-a=bag]{width:auto;padding-inline:.63cqw;gap:.45cqw}
+.gamepad .bag:not(:has(.slot:nth-child(6):not(.empty))) .padTips{
+  display:block;margin:auto;font-weight:bold;color:#a8c9cd;white-space:pre;font-size:1.2cqw
+}
+.gamepad .listen[data-pad]{gap:.5cqw;padding:0 .45cqw}
+.gamepad .chat .choice.padFocus b{display:none}
+.gamepad .chat .advance.padFocus{padding:0 .75cqw}
+.gamepad .chat .padFocus{outline-offset:0}
+@media (hover:none){
+  .gamepad .menu[data-controls]:after,.gamepad .bag .padTips{font-size:1.42cqw}
+  .gamepad #spots:not(.reveal) .spot.padFocus .tag:before,.gamepad [data-pad]:before,.gamepad .chat .padFocus:before{
+    min-width:2.1cqw;height:2.1cqw;font-size:1.46cqw
+  }
+}
+#padAudio{position:absolute;z-index:10;top:1.55cqw;left:50%;transform:translateX(-50%);padding:.52cqw 1cqw;font-size:1.18cqw;font-weight:bold;color:var(--gold);background:#100e18;border:1px solid #aa7348;cursor:pointer}
+#stage:has(.prompt,.castModes) #padAudio{top:auto;bottom:.65cqw}
