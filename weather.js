@@ -32,8 +32,17 @@ const weather=(()=>{
     15:{sky:[[230,135,244,132,244,0,502,0,626,83,626,359,230,359]],
       cover:[rect(232,237,296,360),rect(295,261,570,281),rect(600,0,616,360)],
       near:[[245,0,508,0,626,85,626,357,832,390,832,466,0,466,0,412,230,382,230,140]],wind:.09,brightness:1.25},
-    16:{sky:[[283,54,395,54,411,39,475,39,466,77,499,87,499,198,397,198,391,176,278,176]],
-      cover:[[364,95,420,93,460,121,404,120,364,108]]},
+    // Pax Repairs. The centre of the glazing is continuous. The top chain,
+    // service droid, hanging lamp, suspended tools and sill are in the shop.
+    16:{sky:[[230,64,273,61,284,44,310,53,335,57,363,56,397,44,412,45,414,39,475,39,
+        475,52,465,75,469,81,500,88,500,209,480,209,480,197,433,197,433,207,396,207,
+        396,199,363,199,363,184,341,184,341,173,310,173,310,183,281,183,281,193,271,193,
+        271,199,244,199,244,193,217,193,217,168,230,161],
+        rect(288,13,397,22),rect(414,13,496,22),[81,14,95,14,95,49,89,50,81,45],
+        [104,14,124,14,112,39,104,48],[137,31,151,35,151,82,130,81,130,45]],
+      cover:[[223,86,240,78,265,80,280,93,283,117,270,135,259,132,253,144,238,156,221,150],
+        rect(230,41,237,200),rect(246,139,260,184),rect(218,40,229,97)],
+      wind:.15,rate:1.18,brightness:2.12},
     17:{sky:[[461,151,94,107]],cover:[rect(457,39,465,263),rect(364,158,558,165),rect(365,227,405,264)]},
     18:{sky:[[229,164,293,119,293,85,326,85,326,277,271,277,271,215,229,208],
         rect(335,84,472,127),rect(347,153,460,256),rect(347,264,460,361),
@@ -183,6 +192,25 @@ const weather=(()=>{
     }
     c.restore()
   }
+  // Slow rivulets on the outer face of the glass, in front of the traffic.
+  // Each catches the city lights briefly, leaves a thin track and fades.
+  function windowBeads(c,t){
+    c.save();
+    for(let i=0;i<31;i++){
+      const [u,v,phase,d]=drops[81+i];
+      const cycle=t/(2.2+3.1*d)+phase,p=cycle%1;
+      const x=Math.floor(231+((u/W+.37*Math.floor(cycle))%1)*265);
+      const y=Math.floor(42+v*124+(18+d*33)*p*p);
+      const light=Math.sin(p*Math.PI)*(.38+d*.4);
+      const size=2+Math.floor(p*(5+19*d));
+      c.fillStyle=x>330&&x<372?'#ffc2f5':'#b3e4ff';
+      c.globalAlpha=light*.31;c.fillRect(x,y-size,1,size);
+      c.globalAlpha=light;c.fillRect(x,y,1,2);
+      c.globalAlpha=light*.58;c.fillRect(x+1,y+1,1,1);
+      c.fillStyle='#061335';c.fillRect(x+1,y-1,1,2)
+    }
+    c.restore()
+  }
   function paint(c,id,t,near=false){
     const field=fields[id];
     if(!field||(near&&!field.near))return;
@@ -207,10 +235,10 @@ const weather=(()=>{
       const y=Math.floor(((phase+t*speed/(height+19))%1)*(height+19))-18;
       const x=Math.floor((x0+W-y*wind)%W);
       if(x<left||x>right||y<low||y>high)continue;
-      const len=Math.round((near?10:4)+depth*(near?11:7)+(market?(near?6:3):0));
+      const len=Math.round((near?10:4)+depth*(near?11:7)+(market?(near?6:3):id===16?4:0));
       const alpha=((near?.14:.09)+s*(near?.27:.2))*(field.brightness||1);
       // Broader tips still read as drops when the canvas is scaled down.
-      const wide=near&&market&&depth>.56;
+      const wide=(near&&market&&depth>.56)||(id===16&&depth>.81);
       c.globalAlpha=alpha*.64;
       for(let j=0;j<len;j+=step){
         if(wide&&j>=step)c.globalAlpha=alpha*.83;
@@ -218,6 +246,10 @@ const weather=(()=>{
       }
       c.globalAlpha=alpha;
       c.fillRect(x-Math.floor((len-1)/step),y+len-1,wide?2:1,1)
+    }
+    if(id===16){
+      c.scale(1,height/H);
+      windowBeads(c,t)
     }
     c.restore();
     // The street masks end here. The HUD is drawn above the scene canvas.

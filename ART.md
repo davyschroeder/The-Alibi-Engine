@@ -6,6 +6,10 @@ The original raster artwork was generated for this project with OpenAI’s built
 
 A new overhead painting in assets/vesper.webp places the river, rail lines and civic district under the interactive map. Labels and routes are rendered at runtime so addresses stay hidden until discovered. Eight new pixel-art interiors in assets/24.webp through assets/31.webp share the amber lights and cool shadows of the street scenes. The exchange indicators, kitchen steam and pilot house beacon are tied to the scene and motion preferences. The desktop icon uses the red ring of Vesper City in six sizes.
 
+## Pax Repairs.
+
+The restored window in assets/16.webp uses a small generated skyline patch where the painted vehicle used to be. A flying coupe and an amber taxi are drawn as separate cached pixel sprites. The smaller vehicles reuse the original machinery sheet. Rain, window droplets and luminous cell interiors are rendered at runtime.
+
 ## Live stage assets.
 
 The Night Market plate in assets/1.webp was redrawn with a neon arcade behind the noodle stall. Three cabinets sit under the sign, leaving the central street open. Keep the CRT highlights on the three screens and the background pedestrians in the lane. The red canopy shelters a noodle counter with stools, bowls and a pot. Amber lockers and a red vending machine stand across the rain-slick street. All falling water and steam are rendered at runtime.

@@ -384,6 +384,134 @@ function flicker(x,y,scale,t){
   }
   ctx.restore()
 }
+// Traffic behind the repair-shop window. Both near vehicles point left in
+// local coordinates. Their lights, engine wakes and fuselages bank together.
+const paxHull=new Map();
+function hovercraft(taxi){
+  if(paxHull.has(taxi))return paxHull.get(taxi);
+  const el=document.createElement('canvas');el.width=64;el.height=22;
+  const g=el.getContext('2d');
+  const paint=(color,...rects)=>{
+    g.fillStyle='#'+color;
+    for(const r of rects)g.fillRect(...r)
+  };
+  const dark='100f21',steel='374467',light=taxi?'ffcc78':'92e9ff';
+  // Stepped silhouette, shaded belly, recessed lift fans.
+  paint(dark,[0,11,63,4],[4,9,56,8],[10,8,48,10],[13,16,13,4],[44,16,13,4]);
+  paint('1b1d37',[5,12,54,4],[12,16,45,1],[14,17,11,2],[45,17,11,2]);
+  paint(steel,[7,15,12,1],[28,15,13,1],[14,18,8,1],[46,18,8,1]);
+  if(taxi){
+    paint(dark,[11,7,48,3],[16,5,39,4],[20,3,33,3],[27,0,9,3]);
+    paint('a14b32',[5,10,53,4],[13,8,46,3],[20,4,34,6],[24,3,27,1]);
+    paint('ed9233',[9,9,45,3],[21,4,30,1],[52,6,3,4],[15,11,6,3]);
+    paint('fff5be',[28,1,7,2],[14,8,5,1],[24,3,21,1]);
+    paint('14192c',[15,8,37,1],[18,6,34,3],[21,5,30,2]);
+    paint('387589',[20,6,7,2],[18,7,8,1],[30,6,8,2],[41,6,7,2]);
+    paint('7adada',[21,6,5,1],[19,7,3,1],[31,6,4,1]);
+    for(let i=0;i<10;i++)paint('2c1f2c',[22+2*i,10+i%2,2,1])
+  }else{
+    paint(dark,[14,7,37,2],[19,5,26,3],[23,3,16,2],[52,4,6,6],[56,2,3,5]);
+    paint('293759',[7,10,51,3],[13,8,36,3],[17,7,30,3],[20,5,24,3],[24,4,15,1],[53,6,4,4]);
+    paint('64699b',[9,9,28,1],[18,7,6,1],[22,5,14,1],[41,8,11,1],[55,5,2,1]);
+    paint('102243',[22,6,19,3],[19,8,8,1],[25,4,12,2]);
+    paint('2d86ac',[21,7,8,1],[23,6,8,1],[26,5,5,1],[34,6,5,1],[35,7,5,1]);
+    paint('84cde5',[24,6,4,1],[26,5,8,1],[11,9,6,1],[36,9,7,1]);
+    paint('a44987',[1,11,16,1],[4,10,6,1],[8,13,15,1],[15,8,6,1])
+  }
+  paint(dark,[42,11,21,5],[48,9,12,2],[10,13,9,3],[25,13,3,3]);
+  paint(steel,[43,12,15,2],[48,10,11,2],[12,13,7,2],[28,12,11,1]);
+  paint('cc314d',[53,9,6,1],[56,10,5,2],[24,14,2,1]);
+  paint('ff9d87',[57,10,3,1]);
+  paint(light,[0,12,6,2],[7,12,2,1],[59,13,4,2],[47,16,8,1],[13,17,7,1]);
+  paint('f0ffff',[1,12,4,1],[61,13,2,1]);
+  paxHull.set(taxi,el);return el
+}
+function paxTraffic(c,t){
+  c.save();
+  weather.clip(c,weather.fields[16],false);
+  // A pair of distant commuter lanes. Reuse the Radio Free Nine silhouettes.
+  for(const [key,period,start,y,dir] of [['farCar',9.7,.08,75,1],['skiff',13.9,.61,154,-1]]){
+    const u=(t/period+start)%1;
+    const [sx,sy,,,w,h]=equipment[key];
+    const x=dir>0?186+375*u:542-375*u;
+    const altitude=y+(dir>0?.033:-.16)*(x-365);
+    c.save();c.translate(Math.round(x),Math.round(altitude));c.scale(-dir*.7,.7);
+    c.globalAlpha=.82;c.drawImage(bitmap('machinery'),sx,sy,w,h,-w/2,-h/2,w,h);
+    c.fillStyle='#deedff';c.fillRect(-w/2,0,3,1.5);
+    c.globalCompositeOperation='lighter';
+    halo(w/2-2,1,'ff695e',7,.64);halo(-w/2,0,'adcaff',10,.49);c.restore()
+  }
+  // Opposing near lanes. Wrap only once the entire vehicle and wake have
+  // cleared the window. Perspective, light and speed follow the same path.
+  for(const taxi of [false,true]){
+    const u=((t+(taxi?6.58:1.55))%10.8)/(taxi?5.7:4.85);
+    if(u>=1)continue;
+    const x=taxi?122+476*u:606-476*u;
+    const y=taxi?154-47*u+7*Math.sin(Math.PI*u):94+27*u+3*Math.sin(Math.PI*u);
+    const scale=taxi?.9-.16*u:.85+.24*u;
+    c.save();c.translate(Math.round(x),Math.round(y));
+    c.rotate(taxi?-.095+.04*Math.cos(Math.PI*u):-.056-.018*Math.cos(Math.PI*u));
+    c.scale(taxi?-scale:scale,scale);
+    const color=taxi?'ff8252':'17cbff';
+    const thrust=.8+.1*Math.sin(t*9)+.07*Math.sin(t*18.7);
+    c.drawImage(hovercraft(taxi),-32,-11);
+    c.globalCompositeOperation='lighter';
+    halo(-30,2,'caedff',14,.43,.48);
+    halo(29,3,color,22,.58*thrust,.51);
+    halo(4,9,color,24,.24,.14);
+    c.fillStyle='#'+color;
+    for(let i=0;i<8;i++){
+      c.globalAlpha=thrust*(1-i/8)*.72;
+      c.fillRect(30+3*i,2,3,i<3?3:i<5?2:1)
+    }
+    c.globalAlpha=.95;c.fillStyle=taxi?'#ffe9b9':'#bcfaff';c.fillRect(29,2,6,1);
+    c.restore()
+  }
+  c.restore()
+}
+
+// Measured glass interiors on the 832 x 466 plate. Only the charge and
+// suspended particles move. Reflections stay fixed to the glass and metal.
+const paxCells=[[748,104,17,33],[777,100,16,33],[799,95,17,34],[642,205,26,39]];
+function powerCells(c,t){
+  c.save();c.globalCompositeOperation='lighter';
+  for(let i=0;i<paxCells.length;i++){
+    const [x,y,w,h]=paxCells[i],cx=x+w/2,base=y+h;
+    const phase=t*(1.55+i*.16)+2.3*i,level=.5+.5*Math.sin(phase);
+    halo(cx,base+2,'41c7fa',w*1.25,.12,.19);
+    halo(cx,y+h*.54,'0081ce',w*1.6,.15,1.35);
+    c.save();
+    c.beginPath();c.rect(x,y,w,h);c.clip();
+    // Keep contrast in the already-bright liquid. The ion filament winds
+    // around a fixed electrode, tapering to the two contact points.
+    c.globalCompositeOperation='source-over';
+    c.fillStyle='#031951';c.globalAlpha=i===3?.19:.42-.09*level;
+    c.fillRect(x+1,y+1,w-2,h-2);
+    c.globalCompositeOperation='lighter';
+    const center=base-4-(h-8)*(.5+.5*Math.sin(phase*.76));
+    halo(cx,center,'1283ed',w*.62,.32+level*.24,1.2);
+    for(let k=1;k<h-1;k++){
+      const u=k/h,bend=Math.sin(phase*1.65+u*7.5)+.37*Math.sin(phase*2.7-u*14);
+      const bx=Math.floor(cx+Math.sin(u*Math.PI)*bend*w*.14);
+      c.fillStyle='#28d8ff';c.globalAlpha=.32;c.fillRect(bx-1,y+k,3,1);
+      c.fillStyle='#cdffff';c.globalAlpha=.44+.26*Math.cos(u*11+phase*2);
+      c.fillRect(bx,y+k,1,1)
+    }
+    c.fillStyle='#93eeff';c.globalAlpha=.16+.18*level;
+    c.fillRect(x+2,y+3,1,h-7);c.fillRect(x+w-2,y+6,1,h-10);
+    for(let j=0;j<8;j++){
+      const p=(j*.38197+i*.26+t*(.24+.065*(j%4)))%1;
+      const dx=(j%2?1:-1)*w*(.2+.085*Math.sin(phase+j*7+6*p));
+      const xx=Math.round(cx+dx),yy=Math.round(base-2-(h-3)*p);
+      c.globalAlpha=.82*Math.sin(Math.PI*p);
+      c.fillStyle=j%3?'#a1faff':'#f2ffff';c.fillRect(xx,yy,1,j%3?1:2);
+      c.globalAlpha*=.35;c.fillRect(xx-1,yy+1,3,1)
+    }
+    c.restore()
+  }
+  c.restore()
+}
+
 function streetLife(n,t,bg){
   if(flightLanes[n])airTraffic(n,t);
   const sine=Math.sin(t*1.72);
@@ -458,8 +586,7 @@ function streetLife(n,t,bg){
     case 14:
       for(let i=0;i<12;i++)flicker(57+i*5,298,1.76+(i%3)*.65,t+i);break;
     case 16:
-      ctx.globalCompositeOperation='lighter';
-      for(let i=0;i<4;i++)halo(701+29*i,148+Math.sin(t*2.8+i)*22,'26dbff',13,.48);
+      powerCells(ctx,t);
       break;
     case 17:{
       ctx.save();ctx.beginPath();ctx.rect(0,0,220,146);ctx.clip();
@@ -606,6 +733,7 @@ function machinery(c,n,t,still){
       hinged('arm',294,270,f('access')?-1.26*ease(raisedAt,1.15):0);break
     }
     case 16:{
+      if(!still)paxTraffic(c,t-enteredAt);
       const awake=!still&&attention==='bot'&&state.chat;
       const tilt=awake?-.07+.05*wave(1.8):0;
       draw('claw');

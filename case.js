@@ -19,7 +19,7 @@ const areas=[
  [['stand','Witness box',13,68,15,23],['scales','Tribunal',50,37,29,40],['docket','Docket',90,59,15,32]],
  [['fire','Fireplace',10,61,17,21],['voss','Voss · video link',48,44,15,21],['lap','Laptop',56,55,9,10],['sun','Painted sun',82,40,18,29]],
  [['rin','Officer Rin',13,44,14,24],['barrier','Barrier',39,57,22,18],['lift','Private lift',87,49,15,38]],
- [['bot','Yellow droid',18,32,21,36],['parts','Red drawers',40,62,18,23],['pax','Pax',67,46,17,30],['cell','Power cells',91,28,12,19]],
+ [['bot','Yellow droid',18,32,21,36],['parts','Red drawers',40,62,18,23],['pax','Pax',67,46,17,30],['cell','Power cells',94,25,12,15]],
  [['clock','Master clock',20,20,15,18],['spring','Glass dome',12,56,16,26],['green','Window',55,33,23,29],['sui','Madam Sui',78,54,21,30]],
  [['wash','Washer 02',14,60,15,26],['prints','Wet footprints',48,84,15,11],['basket','Basket',76,68,13,18],['soap','Soap dispenser',92,46,10,28]],
  [['priest','Brother Ash',17,49,15,41],['rose','Rose window',49,24,25,23],['tape','Tape player',50,54,18,14],['votive','Votives',86,60,20,26]],

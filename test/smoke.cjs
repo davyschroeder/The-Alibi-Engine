@@ -23,7 +23,7 @@ function exercisePage(){
     const dry={
       0:[452,179,68,39],3:[85,284,239,60],4:[34,83,123,238],
       8:[333,63,29,39],10:[81,103,143,297],11:[588,280,230,121],12:[255,244,56,16],
-      15:[62,157,86,101],16:[381,102,45,9],17:[458,59,6,198],18:[331,133,13,210],
+      15:[62,157,86,101],16:[229,90,38,33],17:[458,59,6,198],18:[331,133,13,210],
       20:[400,114,42,131],21:[238,93,260,164],22:[61,133,160,103]
     };
     for(let n=0;n<24;n++){
@@ -68,6 +68,13 @@ function exercisePage(){
       for(let i=0;i<48;i++){
         weather.paint(c,n,i*.104);weather.paint(c,n,i*.104,true)
       }
+      if(n===16){
+        const sky=c.getImageData(365,96,84,24).data;
+        if(!sky.some(Boolean))throw Error('Dry patch at the former painted vehicle');
+        for(const box of [[472,65,58,14],[274,197,86,40],[500,147,332,184],[709,73,123,78]]){
+          if(c.getImageData(...box).data.some(Boolean))throw Error('Indoor rain in Pax Repairs at '+box)
+        }
+      }
       if(!weather.fields[n]?.near&&c.getImageData(0,380,832,88).data.some(Boolean))throw Error('Indoor rain '+n);
       if(dry[n]&&c.getImageData(...dry[n]).data.some(Boolean))throw Error('Rain on prop '+n)
     }
@@ -81,6 +88,29 @@ function exercisePage(){
       c.drawImage(plate(n),0,0);
       if(before-c.getImageData(x,y,1,1).data[1]<40)throw Error('Baked weather '+n)
     }
+  }
+  function checkPax(){
+    const {rain,reduced}=settings,bg=plate(16);
+    const sample=(t,still=false)=>{
+      settings.rain=false;settings.reduced=still;
+      ctx.drawImage(bg,0,0,832,468);stageLayers(16,t,bg);
+      return new Uint32Array(ctx.getImageData(0,0,832,468).data.buffer)
+    };
+    const changes=(a,b,x,y,w,h)=>{
+      let sum=0;
+      for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)if(a[832*j+i]!==b[832*j+i])sum++;
+      return sum
+    };
+    const start=sample(.46),next=sample(1.41),taxi=sample(7.5);
+    if(changes(start,next,366,91,78,32)<250||changes(taxi,next,370,119,74,26)<180)throw Error('Missing repair-shop traffic');
+    for(const [x,y,w,h] of [[748,105,17,32],[777,101,16,32],[799,96,17,33],[642,206,26,38]]){
+      if(changes(start,next,x,y,w,h)<45)throw Error('Unlit power cell at '+x)
+    }
+    for(const region of [[693,149,139,92],[700,95,40,52],[635,174,42,27],[468,48,90,35],[278,183,80,43]]){
+      if(changes(start,next,...region)||changes(next,taxi,...region))throw Error('Moving light outside glass at '+region)
+    }
+    if(changes(sample(.46,true),sample(7.5,true),0,0,832,468))throw Error('Pax reduced motion');
+    settings.rain=rain;settings.reduced=reduced
   }
   function checkOffice(){
     const bg=plate(0),{reduced,rain}=settings;
@@ -150,7 +180,7 @@ function exercisePage(){
       if(dims.width<800||dims.height<400)throw Error('Stage geometry '+dims.width+'x'+dims.height);
       requireVisible('.logo');
       if(preload.some(image=>!image.complete||!image.naturalWidth))throw Error('Missing artwork');
-      checkWeather();checkLayers();
+      checkWeather();checkLayers();checkPax();
       click('settings');document.querySelector('[data-setting="instant"]').click();click('close');
       click('new');click('voicemode:off');requireVisible('.portrait');click('advance');click('advance');
       checkOffice();
@@ -190,7 +220,7 @@ try{
     '--autoplay-policy=no-user-gesture-required','--dump-dom',pathToFileURL(file).href
   ],{encoding:'utf8',timeout:45000,maxBuffer:55000000,stdio:['ignore','pipe','pipe']});
   if(!/<body[^>]*>\s*BROWSER_PASS/.test(out))throw Error(out.match(/<body[^>]*>\s*BROWSER_FAILURE[^<]*/)?.[0]||'Incomplete run. '+out.slice(out.indexOf('<body'),out.indexOf('<body')+410)+' … '+out.slice(-300));
-  console.log('PASS offline Chrome, all assets, 48 stride samples, all inspection illustrations, live and still cast, rain masks and animation, first case, map, inventory, two puzzles, deduction, save and resume.');
+  console.log('PASS offline Chrome, all assets, 48 stride samples, all inspection illustrations, live and still cast, Pax traffic and power cells, rain masks and animation, first case, map, inventory, two puzzles, deduction, save and resume.');
 }finally{
   fs.rmSync(dir,{recursive:true,force:true,maxRetries:3});
 }

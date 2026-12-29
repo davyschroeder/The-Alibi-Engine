@@ -192,7 +192,7 @@ async function test(browser,phone){
       await go(5);await use('ampoule','bloom');await spot('desk');await spot('pump','close');
       await go(2);await spot('doctor');
       await go(3);await spot('bag');await spot('ticket','use:ticket','go:20');await inspect();
-      await spot('seat');await spot('hatch');await go(16);await spot('pax','close');
+      await spot('seat');await spot('hatch');await go(16);await shot('pax-repairs');await spot('cell');await spot('pax','close');
       await mix('battery','coil');await go(22);await shot('tower-off');await use('relay','grid');await puzzle('lever',[0,3,1,2,'OK']);
       await shot('tower-on');await spot('radio');await deduce(1,'cab','oath');
       await go(12);await shot('booth');await spot('kit','close');await spot('reel');await mix('spool','ribbon');

@@ -1,5 +1,11 @@
 # The Alibi Engine.
 
+## Pax Repairs · 29 December 2026.
+
+- Room 16 has clean glass in assets/16.webp. The two near vehicles and distant commuters use the same window outline as rain. Traffic is independent of the Rain setting. Reduce motion removes the moving layers. Rebuild the weather atlas with node tools/weather.cjs after changing the window or plate.
+- Keep the three shelf cells and bench cell aligned to paxCells in 832 × 466 source pixels. The shelf reflections are fixed. The power cell interaction covers the three lit bottles. test/smoke.cjs checks traffic, rain behind the glass, cell boundaries and reduced motion.
+- Windows version 2.1.1 uses the existing profile and save format.
+
 ## Scene exits and the Night Market · 29 December 2026.
 
 - Each scene has one exit in streets.js. Eight entrances appear after the same case milestones as before. Use the same coordinates for Scan, pointer and controller input, and the walk itself. M and LT/L2 take the same route. Side rooms return to their parent.
