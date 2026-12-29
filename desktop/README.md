@@ -7,7 +7,7 @@ Install The-Alibi-Engine-Setup.exe on a 64-bit Windows 10 or 11 PC. The installe
 1. In Steam select **Games → Add a Non-Steam Game to My Library**.
 2. Select **The Alibi Engine**. If the shortcut is missing, browse to `%LOCALAPPDATA%\Programs\The Alibi Engine\The Alibi Engine.exe`.
 3. Launch the shortcut in Big Picture. Use a standard gamepad layout. Press a button to switch to gamepad controls. View or Create opens the controller guide.
-4. Use the left stick to walk. LT or L2 walks to the exit. Click the left stick to enter a side room when a cyan sign appears. Press Start or Options and choose **Quit to desktop** to return to Steam.
+4. Use the left stick to walk. LT or L2 walks to the exit. Click the left stick to enter a side room once it opens. Scan reveals the cyan arrow. Press Start or Options and choose **Quit to desktop** to return to Steam.
 
 F11, Alt+Enter or the in-game fullscreen control toggles fullscreen. Voice settings, auto saves and three manual slots live in the Electron profile under `%APPDATA%\The Alibi Engine`. Web saves stay in their original browser. Close the game before updating or uninstalling it. Windows Settings removes the program and leaves the profile intact. A Steam shortcut does not install updates or sync progress.
 

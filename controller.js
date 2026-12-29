@@ -10,7 +10,7 @@ function controllerGuide(){
     ['Y  /  △','Open or close inventory.'],
     ['LB RB  /  L1 R1','Cycle through targets or controls in order.'],
     ['LT RT  /  L2 R2','Walk out or open casebook. Cycle tabs or items inside.'],
-    ['Press left stick','Enter the side room marked by a cyan sign.'],
+    ['Press left stick','Enter a side room. Scan shows its cyan arrow.'],
     ['Right stick','Scroll long pages or move the inspection lens.'],
     ['Start  /  Options','Pause or resume exploration.'],
     ['View  /  Create','Show this guide at the title or in a room.']
@@ -75,7 +75,7 @@ function controllerGuide(){
   function decorate(){
     const mark=(where,n)=>{const b=stage.querySelector(where);if(b)b.dataset.pad=keys[n]};
     if(field()){
-      for(const [id,n] of [['scan',2],['bag',3],['map',6],['inside',10],['book',7]])mark('#hud [data-a="'+id+'"]',n);
+      for(const [id,n] of [['scan',2],['bag',3],['book',7]])mark('#hud [data-a="'+id+'"]',n);
       const bag=$('.bottom .bag');
       if(bag&&!bag.querySelector('.padTips')){
         const hints=document.createElement('span');hints.className='padTips';
@@ -205,7 +205,7 @@ function controllerGuide(){
     else if(n===8){
       if(modal==='padguide')command('close');
       else if(!modal||modal==='pause')command('padguide')
-    }else if(n===10&&field()&&$('#hud [data-a=inside]'))command('inside');
+    }else if(n===10&&field()&&entrance(state.room))command('inside');
     else if(n===9){
       if(field())command('pause');else if(modal==='pause')command('close')
     }

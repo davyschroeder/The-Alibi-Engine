@@ -128,6 +128,8 @@ function begin(data){
   if(voicePack.ask(data))return;
   voices.stop();
   stage.classList.add('playing');state=data||fresh();state.drafts??={};minigame=null;back='';announce=[];titleMode=false;modal='';ui.innerHTML='';showScan=false;selected='';message('');pair=[];deduction=-1;
+  // The old inspection on the glass door now belongs to the wet floor.
+  if(state.seen?.door)state.seen.prints=true;
   syncRooms();
   resetActor();
   if(Number.isFinite(state.pose?.x)){
@@ -142,25 +144,34 @@ function travel(n){
   voices.stop();state.room=n;if(!state.visited.includes(n))state.visited.push(n);
   modal='';ui.innerHTML='';selected='';showScan=false;resetActor();sound.scene(n);sound.play('move');fade();message('')
 }
+let sceneTargets=[];
 function displayHUD(){
   const n=state.room,chapter=actNo(),hasHud=!state.chat&&!state.end;
   stage.classList.toggle('lowFloor',n===22||n===23);
-  if(!hasHud){hud.innerHTML=spots.innerHTML='';return}
+  if(!hasHud){sceneTargets=[];hud.innerHTML=spots.innerHTML='';return}
   leadKeys=new Set(settings.markers?steps().map(s=>s[0]):[]);
   const oldScroll=$('.bag')?.scrollLeft||0;
   hud.innerHTML=`<div class="top"><div class="location"><div class="micro">${clocks[chapter]} &nbsp; / &nbsp; ACT 0${chapter}</div><strong>${places[n]}</strong></div>
     ${optionalAction()}${row(btn('book',icon('file')+'Casebook','tool'+(state.newProof?' badge':''))+sym('pause','menu','Pause menu'))}</div>
-    ${streetSigns()}<div id="focus"></div>
+    <div id="focus"></div>
     <div class="bottom">${sym('bag','bag','Inspect inventory')}
     <div class="bag">${state.bag.map(k=>btn('item:'+k,itemPic(k),'slot'+(selected===k?' chosen':''),`aria-label="${items[k][0]}" data-tip="${items[k][0]}"`)).join('')}${'<div class="slot empty"></div>'.repeat(Math.max(0,7-state.bag.length))}</div>
     ${selected?btn('inspect:'+selected,icon('lens')+'Inspect','tool inspectHeld'):''}
     ${btn('scan',icon('scan')+'Scan','tool'+(showScan?' active':''),'aria-pressed="'+showScan+'"')}${sym('hint','hint','Show a hint')}</div>`;
   $('.bag').scrollLeft=oldScroll;
   spots.className=showScan?'reveal':'';
-  spots.innerHTML=areas[n].map(([id,label,x,y,w,h])=>{
+  const inside=entrance(n);
+  sceneTargets=[...areas[n],exits[n]];
+  if(inside)sceneTargets.push(inside);
+  spots.innerHTML=sceneTargets.map(([id,label,x,y,w,h])=>{
+    const out=id===exits[n][0],route=out||id===inside?.[0],city=out&&n<24;
+    const hint=route?(city?label+' · City map':(out?'Return to ':'Enter ')+label):label;
+    const kind=route?(out?'exitSpot':'insideSpot')+(city?' cityExit':''):'';
+    const symbol=route?icon(city?'map':'arrow'):'';
+    const edge=route?(x<12?' westEdge':x>88?' eastEdge':''):'';
     const lead=isLead(id),sx=Math.min(100-w,Math.max(0,x-w/2)),sy=Math.min(90-h,Math.max(0,y-h/2));
     const lift=nameTops[id]===undefined?'':('top:'+((nameTops[id]-sy)*100/h)+'%;');
-    return btn('spot:'+id,`<span class="dot"></span><span class="tag" style="${lift}transform:translateX(${Math.max(-2,Math.min(2,x<10?2:x>90?-2:0))}cqw)">${label}</span>`,'spot '+(lead?'lead':state.seen[id]?'done':'look'),`style="left:${sx}%;top:${sy}%;width:${w}%;height:${h}%" aria-label="${label}" data-tip="${label}"`)
+    return btn('spot:'+id,`<span class="dot"></span><span class="tag" style="${lift}transform:translateX(${edge?0:x<10?2:x>90?-2:0}cqw)">${symbol}${label}</span>`,'spot '+(kind+edge||(lead?'lead':state.seen[id]?'done':'look')),`style="left:${sx}%;top:${sy}%;width:${w}%;height:${h}%" aria-label="${hint}" data-tip="${hint}"`)
   }).join('');
   hud.inert=spots.inert=!!modal;
   if(showScan)arrangeLabels();
@@ -168,6 +179,7 @@ function displayHUD(){
 }
 function focusText(name='',slot=''){
   const box=$('#focus');if(!box)return;
+  if(hover&&(hover===exits[state.room][0]||hover===entrance(state.room)?.[0])){box.textContent='';return}
   if(slot&&selected){
     box.textContent=slot===selected?'Put away '+name:'Combine '+items[selected][0]+' with '+name;
     return
@@ -295,8 +307,8 @@ function openPanel(key){
     panel(key,'How to play','Field manual',
       msg('Click or tap to walk and investigate. A pulsing gold diamond marks an active lead. Scan reveals every target in the room.')+
       msg('Open the bag with I or right-click an item to inspect it. Tap the picture to zoom. On the bottom bar, select an item and then a target or a second item. Select it again to put it away.')+
-      msg('Walk to a street sign to reach the city. Inside a building, follow the return sign first. New addresses appear as you investigate. In the casebook, follow leads, review conversations and link pairs of evidence. Interviews let you present a record to a witness. Time moves with the story. You can always return.')+
-      '<div class="line"></div>'+msg('M  Street exit  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
+      msg('Use a door or an open path to leave. Scan shows a gold map icon at the way out and cyan arrows for side rooms. Leave a side room to return to the main scene. New addresses appear as you investigate. In the casebook, follow leads, review conversations and link pairs of evidence. Interviews let you present a record to a witness. Time moves with the story. You can always return.')+
+      '<div class="line"></div>'+msg('M  Walk out  ·  C  Casebook  ·  I  Bag  ·  S  Scan  ·  H  Hint  ·  Esc  Back / pause','note')+
       msg('Tab through targets. Enter selects. Space advances dialogue. R replays the line. Choose voices under Settings → Voice cast. Number keys select replies. F toggles fullscreen.','note')+actions(btn('padguide','Controller')+btn('close','Understood','action primary')),'',modal==='settings'||modal==='credits'?modal:parent);break;
   case 'new':
     panel(key,'Start a new case?','New game',msg('Your autosave will be replaced. Manual saves and discovered endings stay on this device.')+actions(btn('start','Start over','action primary')+btn('close','Cancel')),'small');break;
@@ -668,7 +680,12 @@ function command(a){
   if(k==='map'){walkOut();return}
   if(k==='inside'){enterSide();return}
   if(k==='spot'){
-    const n=state.room,x=areas[n].find(q=>q[0]===v)[2]*8.32;
+    const n=state.room;
+    if(v===exits[n][0]){walkOut();return}
+    if(v===entrance(n)?.[0]){enterSide();return}
+    const target=areas[n].find(q=>q[0]===v);
+    if(!target)return;
+    const x=target[2]*8.32;
     const dest=standBy(v,x);
     spots.querySelector?.('.enroute')?.classList.remove('enroute');
     markTarget(v);

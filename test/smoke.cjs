@@ -49,7 +49,8 @@ function exercisePage(){
         c.clearRect(0,0,832,468);
         for(let i=0;i<48;i++)weather.paint(c,n,i*.104);
         if(c.getImageData(0,0,320,468).data.some(Boolean)||
-           c.getImageData(595,154,215,164).data.some(Boolean))throw Error('Rain behind market props');
+           c.getImageData(595,154,215,164).data.some(Boolean)||
+           c.getImageData(325,191,75,64).data.some(Boolean))throw Error('Rain behind market props');
         for(const [label,x,y,w,h] of [['stall',18,116,280,198],['lockers',593,163,108,149],['vending unit',741,152,76,166]]){
           const sample=t=>{
             c.clearRect(0,0,832,468);weather.paint(c,n,t,true);
@@ -157,13 +158,13 @@ function exercisePage(){
       for(let i=0;i<3;i++)click('advance');
       click('answer:hired');click('advance');click('advance');
       click('spot:pc');for(let i=0;i<4;i++)click('advance');
-      click('map');requireVisible('.atlas .pin');click('go:1');
+      click('spot:exit');requireVisible('.atlas .pin');click('go:1');
       click('spot:len');for(let i=0;i<3;i++)click('advance');click('answer:close');
       click('spot:locker');for(const v of [0,0,1,7,'OK'])click('play:'+v);
       click('advance');click('advance');click('bag');click('inspect:stub');
       requireVisible('.lightbox canvas');click('zoom');click('notes');
       if(!document.querySelector('.findings p').textContent.includes('punched ticket'))throw Error('Missing note');
-      click('close');click('map');click('go:2');
+      click('close');click('spot:out1');click('go:2');
       click('spot:doctor');for(let i=0;i<3;i++)click('advance');click('answer:close');
       click('item:wafer');click('spot:chair');requireVisible('.wave');
       for(const v of ['up0','up0','up0','down1','OK'])click('play:'+v);

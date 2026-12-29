@@ -3,9 +3,9 @@
 const names=['Silas Vale','Mira Sen','Len Wu','Dr Ada Kade','Inez Blue','Oren Bell','Juno Vale','Orin Voss','The Engine','Captain Ruth','Kit Dial','Officer Rin','Pax','Madam Sui','Brother Ash','Finch','Tao Wu','Court clerk'];
 const places=['Vale Investigations','Night Market','Glass Clinic','Ninth Street','Blue Hour','Glasshouse','Civic Archive','The Engine','Juno’s Flat','Tide Memorial','Salt Pier','Sluice Nine','Radio Free Nine','High Tribunal','Voss Residence','Skybridge','Pax Repairs','Second Hand','Spin Cycle','Votive Chapel','Carriage 09','Schoolhouse','Signal Tower','Free Press'];
 const areas=[
- [['wall','Case wall',14,30,23,29],['file','File drawers',13,65,16,24],['pc','Terminal',42,47,14,20],['phone','Telephone',67,53,11,14],['exit','Street door',94,41,10,53],['window','Rain',44,21,24,17]],
- [['len','Len Wu',13,45,16,31],['crate','Bottle crate',14,84,13,12],['walk','Arcade',52,48,34,41],['locker','Locker 09',78,48,16,38],['soda','Vending unit',93,51,11,37]],
- [['chair','Scanner',24,52,25,48],['chart','Patient file',54,31,24,29],['vial','Specimens',47,56,14,16],['doctor','Dr Kade',85,39,19,29]],
+ [['wall','Case wall',14,30,23,29],['file','File drawers',13,65,16,24],['pc','Terminal',42,47,14,20],['phone','Telephone',67,53,11,14],['window','Rain',44,21,24,17]],
+ [['len','Len Wu',13,45,16,31],['crate','Bottle crate',14,84,13,12],['walk','Arcade',42.25,46,14.25,26],['locker','Locker 09',78,48,16,38],['soda','Vending unit',93,51,11,37]],
+ [['chair','Scanner',22,52,24,48],['chart','Patient file',54,31,24,29],['vial','Specimens',48,56,12,16],['doctor','Dr Kade',85,39,19,29]],
  [['sign','Departures',21,20,25,14],['bag','Satchel',32,69,16,17],['train','Last train',63,54,30,21],['ticket','Validator',93,52,12,30]],
  [['inez','Inez Blue',14,43,13,41],['piano','Piano',27,48,13,18],['ash','Corner table',10,76,15,13],['bottles','Bar',72,41,24,28],['jukebox','Jukebox',93,55,12,40]],
  [['bloom','Blue lilies',14,46,22,32],['moon','City view',50,29,25,35],['desk','Workbench',74,57,17,22],['pump','Irrigation',90,56,11,33]],
@@ -21,7 +21,7 @@ const areas=[
  [['rin','Officer Rin',13,44,14,24],['barrier','Barrier',39,57,22,18],['lift','Private lift',87,49,15,38]],
  [['bot','Yellow droid',18,32,21,36],['parts','Red drawers',40,62,18,23],['pax','Pax',67,46,17,30],['cell','Power cells',91,28,12,19]],
  [['clock','Master clock',20,20,15,18],['spring','Glass dome',12,56,16,26],['green','Window',55,33,23,29],['sui','Madam Sui',78,54,21,30]],
- [['wash','Washer 02',14,60,15,26],['door','Glass doors',48,60,17,27],['basket','Basket',76,68,13,18],['soap','Soap dispenser',92,46,10,28]],
+ [['wash','Washer 02',14,60,15,26],['prints','Wet footprints',48,84,15,11],['basket','Basket',76,68,13,18],['soap','Soap dispenser',92,46,10,28]],
  [['priest','Brother Ash',17,49,15,41],['rose','Rose window',49,24,25,23],['tape','Tape player',50,54,18,14],['votive','Votives',86,60,20,26]],
  [['intercom','Intercom',10,35,11,21],['seat','Seat 4B',23,66,21,18],['railDoor','Bulkhead',50,45,20,39],['hatch','Service hatch',90,75,15,22]],
  [['craneC','Paper birds',41,16,27,16],['cots','Roll book',22,72,29,21],['lesson','Chalkboard',57,43,27,30],['medkit','First aid',91,57,14,16]],
@@ -108,7 +108,7 @@ function steps(){
   const need=(id,title,hint)=>todo.push([id,title,hint]);
   if(!f('hired'))need('phone','Answer the late call','The black telephone is to the right of the green lamp.');
   else if(!knows('death'))need('pc','Check the civil register','Use the amber computer on your desk.');
-  else if(!f('len'))need('len','Trace Mira’s delivery','Walk to the street exit, then follow the route to the Night Market.');
+  else if(!f('len'))need('len','Trace Mira’s delivery',state.room===0?'Walk to the red office door, then follow the route to the Night Market.':'Find Len at the noodle stall in the Night Market.');
   else if(!f('locker'))need('locker','Open locker 09','Read the time on Mira’s death certificate as four digits.');
   else if(!f('truth')){
     if(!f('patient'))need('doctor','Interview Dr Kade','Ask about the dead engineer in the Glass Clinic.');
@@ -306,7 +306,6 @@ function act(id,using=''){
       else say(0,'The red thread ends at a photo of me leaving the tribunal. Someone circled my hands. I was carrying two coats.');break;
     case 'file':if(f('truth')&&!f('key')){set('key');award('key');say(0,'Juno’s spare toolbox key. It was taped inside a folder marked Personal Effects. I can still read her handwriting through the glue.')}
       else say(0,f('key')?'The back of the drawer is bare.':'These are Juno’s things. I need a reason to go through them.');break;
-    case 'exit':if(knows('death'))openPanel('map');else say(0,'One loose end in the office first.');break;
     case 'len':
       if(!f('len')){set('len');unlock(18);talk([[2,'Vale. I’ve kept your sister’s tab open. If I close it I have to tell the tax office she’s gone.'],
         'Mira said you kept something dry.',
@@ -568,7 +567,7 @@ const details={
   clock:'Every clock here is set to the last minute its owner remembers. None agree.',
   spring:'A clock with no hands, made for a client who only missed the sound.',
   green:'From this angle the towers look like the teeth of a clock.',
-  door:'Wet footprints go in two directions. One set of shoes. Someone changed their mind.',
+  prints:'Wet footprints go in two directions. One set of shoes. Someone changed their mind.',
   basket:'An inventory of single socks. Signed and witnessed twice.',
   soap:'Soap, bleach, a sachet for getting unpleasant associations out of wool.',
   rose:'From the aisle it looks like a flower. From here I can see the individual thumbprints.',

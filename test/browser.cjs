@@ -15,7 +15,7 @@ async function test(browser,phone){
   page.setDefaultTimeout(12000);
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
-  const target=a=>page.locator('button[data-a="'+a+'"]:visible:not([inert] *)');
+  const target=a=>a==='map'?page.locator('#spots .exitSpot'):a==='inside'?page.locator('#spots .insideSpot'):page.locator('button[data-a="'+a+'"]:visible:not([inert] *)');
   async function press(a){
     const t=a==='close'?target(a).first():target(a);
     if(phone)await t.tap();else await t.click();
@@ -64,7 +64,10 @@ async function test(browser,phone){
     }
     await press('answer:hired');await skip();
     await press('spot:pc');await skip();await press('map');await shot('map');assert.equal(await page.locator('.pin').count(),2);
-    await press('go:1');await press('scan');await shot('market');await press('spot:len');
+    await press('go:1');
+    assert.equal(await page.locator('#spots .insideSpot').count(),0);
+    assert.equal(await target('map').getAttribute('data-a'),'spot:out1');
+    await shot('market-street');await press('spot:walk');await skip();await press('scan');await shot('market');await press('spot:len');
     await press('advance');await press('advance');
     await page.locator('.storyArt.ready').waitFor();await shot('counter');await skip();
     await press('answer:close');await press('spot:locker');await target('play:0').waitFor();
@@ -100,7 +103,7 @@ async function test(browser,phone){
     await press('load');await press('load:1');await target('item:wafer').waitFor();
     {
       // Everything in this route is a user input. Do not write to game state.
-      const checked=new Set();let targets=0;
+      const checked=new Set(),targets=new Set();
       const inspect=async()=>{
         await page.locator('#spots .spot').first().waitFor({state:'attached'});
         const name=await page.locator('.location strong').textContent();
@@ -127,7 +130,9 @@ async function test(browser,phone){
         assert.deepEqual(problems,[],'Scan label layout at '+name+' · '+problems.join(', '));
         await press('scan');
 
-        checked.add(name);targets+=checks.length;
+        assert.equal(await page.locator('#spots .exitSpot').count(),1);
+        assert.equal(await page.locator('#hud [data-a="map"], #hud [data-a="inside"]').count(),0);
+        checked.add(name);checks.forEach(([id])=>targets.add(id));
       };
       const go=async n=>{await press('map');await press('go:'+n);await inspect()};
       const talk=async(...answers)=>{
@@ -171,7 +176,8 @@ async function test(browser,phone){
       assert.equal(await page.locator('h2').textContent(),'Investigation paused');
       await press('settings');await page.locator('[data-setting=reduced]').check();
       await press('close');await press('close');
-      await go(18);await spot('wash');await go(1);await spot('len');
+      await go(18);assert.equal(await target('map').getAttribute('data-a'),'spot:door');
+      await shot('spin-cycle');await spot('prints');await spot('wash');await go(1);await spot('len');
       await go(2);await spot('doctor','close');await spot('vial');
       await item('wafer');await press('spot:chair');await press('play:up0');await press('close');
       await page.reload();await press('resume');await item('wafer');await press('spot:chair');
@@ -219,7 +225,7 @@ async function test(browser,phone){
       await press('probe:pc');await press('play:3');await press('fieldnotes');await press('probe:pc');
       await target('play:1').waitFor();await shot('recording');
       await press('play:1');await press('play:2');await press('play:OK');await talk('trustRin');
-      const enter=async parent=>{await go(parent);await press('inside');await inspect()};
+      const enter=async parent=>{await go(parent);targets.add(await target('inside').getAttribute('data-a'));await press('inside');await inspect()};
       for(const [parent,n,i] of [[0,24,3],[1,25,3],[2,26,1],[3,27,2],[4,28,0],[10,29,3],[21,30,3]]){
         await enter(parent);await shot('interior-'+n);await spot('detail'+n+'_'+i);
         if(n===25){await press('book');await press('tab:night');await shot('notes');await press('close')}
@@ -244,8 +250,8 @@ async function test(browser,phone){
         assert.ok(fits,'Ending controls cut off on '+ending);
         await press('revisit')
       }
-      assert.equal(checked.size,32);assert.equal(targets,179);
-      console.log('PASS Chrome',phone?'touch,':'desktop,',checked.size,'locations,',targets,'hit targets, interrupted walk, restored puzzle, full campaign, four endings.')
+      assert.equal(checked.size,32);assert.equal(targets.size,218);
+      console.log('PASS Chrome',phone?'touch,':'desktop,',checked.size,'locations,',targets.size,'hit targets, interrupted walk, restored puzzle, full campaign, four endings.')
     }
 
     assert.deepEqual(errors,[]);

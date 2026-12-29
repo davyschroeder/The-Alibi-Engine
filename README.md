@@ -36,7 +36,7 @@ Connect a standard browser gamepad by Bluetooth or USB. With the game tab active
 | Open or close inventory | Y | Triangle |
 | Cycle targets or controls | LB / RB | L1 / R1 |
 | Walk to the exit / open casebook, or cycle tabs or carried items | LT / RT | L2 / R2 |
-| Enter a room marked with a cyan sign | Click left stick | L3 |
+| Enter a side room (cyan arrow in Scan) | Click left stick | L3 |
 | Scroll text or pan an enlarged item | Right stick | Right stick |
 | Pause or resume exploration | Menu | Options |
 | Controller guide at the title or in a room | View | Create / Share |
@@ -59,7 +59,7 @@ Open **Settings → English voices** to change modes, resume an interrupted down
 - Look closely at the scenery for loose items. They stay still until you pick them up. The glimmer of falling rain and ripples on the street are weather effects.
 - Open the bag to inspect any carried item. Select a row to see a close-up and Silas’s observation. Tap the picture to zoom and move over the detail. **Notes** shows the original field note. Looking leaves the item in your hand unchanged.
 - Choose **Use item** to hold it. Inspect another to see **Combine with**, or choose two items directly on the bottom bar. Right-click a slot or select it and press **Inspect** for a shortcut.
-- Walk to **Street** to reach the city map. You begin with just the office. Discover more addresses by collecting evidence. A plus on an address marks an interior you can enter from the scene. The clock follows the story. You can revisit earlier districts.
+- Click the office door, the lane beside the arcade at Night Market, or the glass doors at Spin Cycle to reach the city map. **Scan** shows a gold map icon at the exit and cyan arrows for interior passages. You begin with just the office. Discover more addresses by collecting evidence. A plus on an address marks an interior you can enter from the scene. The clock follows the story. You can revisit earlier districts.
 - Open **Casebook → Deduce** to compare records. Choose a question and pin two photographs. Remove either pin to try a different pair. The journal includes your current leads, dialogue history and optional cases.
 - Look under **Casebook → Interviews** for the optional investigation **The fourth visit**. Bring evidence to three witnesses, compare their statements and return to the office terminal. A personal choice changes the epilogue without locking you out of any ending.
 - Use the lightbulb for the next step. Each puzzle also has a hint. You can close it, review a record, then return to the same puzzle without losing your settings.
@@ -83,7 +83,7 @@ Open **Settings → English voices** to change modes, resume an interrupted down
 
 The game uses classic browser scripts, Canvas 2D and Web Audio. No package install is required.
 
-- Run `node test/playthrough.cjs` to exercise the two investigation orders, saves, puzzles and endings in a stub DOM. It also walks to all 179 targets and verifies responses and facing directions.
+- Run `node test/playthrough.cjs` to exercise the two investigation orders, saves, puzzles and endings in a stub DOM. It also walks to all 178 inspection targets and 40 passages and verifies responses and facing directions.
 - Run `node test/smoke.cjs` with Google Chrome installed to verify the offline build in a real browser. Set CHROME to the executable if needed.
 - Run `node test/voices.cjs` with the same Chrome and Playwright setup as the browser test. It checks download consent, recovery, storage, decoding, playback and removal. See [the audio notes](sound/README.md) for credits, casting and editing a take.
 - Run `node test/controller.cjs` with the same setup to play from the title through all four endings with simulated Gamepad API input. Set `GAME_SHOTS` for screenshots.

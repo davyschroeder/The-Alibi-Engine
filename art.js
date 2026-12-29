@@ -147,7 +147,7 @@ function halo(x,y,col,r,a,ratio=1){
 // The safe lane goes around furniture. Actor height follows the stage perspective.
 const stages=[
   [214,[[78,409],[307,418],[456,424],[709,402]]],
-  [394,[[336,395],[478,412],[680,417]]],
+  [527,[[336,395],[478,412],[680,417]]],
   [468,[[184,409],[380,393],[640,397]]],
   [464,[[166,414],[366,412],[656,400]]],
   [386,[[221,379],[361,391],[711,397]]],
@@ -212,7 +212,7 @@ function reachable(room,x){
 }
 // Give each speaker room, including desks shared with someone else's hotspot.
 const marks={
-  phone:635,pc:263,len:347,crate:336,locker:566,soda:666,doctor:568,inez:230,piano:275,ash:253,
+  phone:635,pc:263,walk:448,len:347,crate:336,locker:566,soda:666,doctor:568,inez:230,piano:275,ash:253,
   oren:522,film:554,ruth:369,bollard:356,kit:438,mixer:490,reel:579,
   stand:211,voss:318,lap:553,rin:275,pax:430,sui:462,priest:266,
   finch:612,press:296,posterWall:677,safe:710,grid:319,radio:558
@@ -865,7 +865,7 @@ function drawFrame(ms){
     }
   }
   devices(room,t);practicals(room,t);looseObjects(room);
-  for(const [id,,x,y] of areas[room]){
+  for(const [id,,x,y] of sceneTargets){
     if(!state.chat&&(hover===id||tracking===id||isLead(id)||showScan)){
       const hot=hover===id||tracking===id;
       const person=speakers[room]&&Math.abs(speakers[room][1]-x*8.32)<39||id==='voss';

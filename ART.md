@@ -8,7 +8,7 @@ A new overhead painting in assets/vesper.webp places the river, rail lines and c
 
 ## Live stage assets.
 
-The current market is a dry, unoccupied redraw of the same neon arcade. The red canopy shelters a noodle counter with stools, bowls and a pot. Amber lockers and a red vending machine stand across the rain-slick street. All falling water and steam are rendered at runtime.
+The Night Market plate in assets/1.webp was redrawn with a neon arcade behind the noodle stall. Three cabinets sit under the sign, leaving the central street open. Keep the CRT highlights on the three screens and the background pedestrians in the lane. The red canopy shelters a noodle counter with stools, bowls and a pot. Amber lockers and a red vending machine stand across the rain-slick street. All falling water and steam are rendered at runtime.
 
 The original characters and working props were traced into transparent sprites. Inpainted empty sets replace the occupied regions of the plates. The edited reference grids retain the original camera, architecture, light and furniture, with people, telephone, satchel, lanterns, lamp, train, ferry, flyers, barrier, camera, selected robot joints, handgrips and paper birds removed from the corresponding cells. The two transparent atlases are layers.webp and machinery.webp. Their cut rectangles and joint positions live in layers.js.
 

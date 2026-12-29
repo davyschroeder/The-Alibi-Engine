@@ -15,37 +15,62 @@ function syncRooms(){
     if(ready()&&state.opened.includes(n)&&!state.opened.includes(i+24))unlock(i+24)
   })
 }
-function signX(inside){
-  const options=inside?[90,87,84,81,77,73]:(state.room>=24?[13,16,19,23,27]:[8,11,15,19,23,27]);
-  return options.find(x=>!areas[state.room].some(([,name,c,y,w,h])=>Math.abs(x-c)<w/2+7&&y+h/2>77))??options.find(x=>!areas[state.room].some(([,name,c,y])=>Math.abs(x-c)<8&&Math.abs(y-83)<6))??options[0]
+// Routes use the same scene coordinates and input handling as evidence.
+// In a room without a painted door, use the open end of the walkable floor.
+// Keep the two original action IDs for the office and the laundry.
+const exits=[
+  ['Office door',94,47,12,65],       ['Market street',56.25,53,13.5,39],
+  ['Clinic door',38,48,7,37],        ['Platform exit',79,76,15,21],
+  ['Club aisle',46,74,19,24],        ['Garden path',47,73,19,25],
+  ['Archive aisle',39,79,16,19],     ['Return bridge',51,77,16,21],
+  ['Landing',55,81,18,16],          ['Waterfront',51,66,20,30],
+  ['Quayside',77.5,73,13,24],         ['Service walkway',65,78,17,20],
+  ['Studio exit',73,80,11,17],       ['Centre aisle',49,80,21,17],
+  ['Foyer',77,77,13,21],            ['Public walkway',64,59,23,37],
+  ['Shop floor',34,81,17,15],        ['Shop exit',49,81,18,17],
+  ['Glass doors',48.5,53,17,49],     ['Chapel aisle',46,78,21,19],
+  ['Next carriage',5,68,10,26],     ['School corridor',70,78,15,20],
+  ['Tower stairs',39,81,11,16],     ['Pressroom exit',94,80,12,16],
+  [13,79,18,18], [85.5,50,12.5,55], [9,76,15,23], [86,80,18,17],
+  [7,49,13,58], [70,78,15,20], [81,70,15,26], [13,79,17,18]
+].map((p,n)=>n<24?[n===0?'exit':n===18?'door':'out'+n,...p]:['out'+n,places[parentRoom(n)],...p]);
+
+// Only add a side passage after its story flag has unlocked the room.
+const entrances=[
+  [27,78,11,19], [31.5,40,7,24], [61,69,13,20], [6,74,12,22],
+  [3.5,51,7,29], [6,41,10,44], [45,74,14,21], [31,54,10,30]
+].map((p,i)=>['in'+(i+24),places[i+24],...p]);
+function entrance(n){
+  const dest=sideRoom(n);
+  return dest===null?null:entrances[dest-24]
 }
-function streetSigns(){
-  const n=state.room,dest=sideRoom(n);
-  const marker=(key,label,right,unread)=>btn(key,(right?'':'‹ ')+label+(right?' ›':''),'streetSign'+(right?' sideSign':'')+(unread?' unread':''),
-    'style="left:'+signX(right)+'%" aria-label="'+label+'"');
-  return marker('map',n>=24?places[parentRoom(n)]:'Street',false,n<24&&state.newMap)+
-    (dest!==null?marker('inside',places[dest],true,!state.visited.includes(dest)):'')
+function walkRoute([id,,x],arrived){
+  selected='';hover='';showScan=false;displayHUD();
+  markTarget(id);
+  approach(x*8.32,()=>{
+    if(x*8.32!==px)dir=x*8.32>px?1:-1;
+    arrived()
+  },id)
 }
 function enterSide(){
   const dest=sideRoom(state.room);
-  if(dest===null||modal||titleMode)return;
-  approach(signX(true)*8.32,()=>{travel(dest);refresh()},'inside')
+  if(dest===null||modal||titleMode||state.chat||state.end)return;
+  walkRoute(entrances[dest-24],()=>{travel(dest);refresh()})
 }
 function walkOut(dest,after){
   if(titleMode||state.chat||state.end)return;
   if(modal){modal=back='';ui.innerHTML='';hud.inert=spots.inert=false}
   const n=state.room;
-  const exit=()=>approach(signX(false)*8.32,()=>{
-    if(n>=24&&state.room===n){
+  walkRoute(exits[n],()=>{
+    if(n>=24){
       travel(parentRoom(n));refresh();
       if(dest===undefined)return;
       if(dest===state.room){after?.();return}
-      exit();return
+      walkOut(dest,after);return
     }
-    checkpoint();showCity();
+    showCity();
     if(dest!==undefined)rideTo(dest,after)
-  },'street');
-  exit()
+  })
 }
 // Map coordinates in percent, anchored to painted streets, bridges and piers.
 // A small fixed road network lets routes bend around water and follow bridges.
@@ -143,7 +168,7 @@ function rideTo(n,after){
 // Lay out extra labels against the actual rendered text, including large type.
 function arrangeLabels(){
   const tags=[...spots.querySelectorAll('.tag')];if(!tags.length)return;
-  const occupied=[...hud.querySelectorAll('.location, .top button, .streetSign, .bottom')].map(b=>b.getBoundingClientRect());
+  const occupied=[...hud.querySelectorAll('.location, .top button, .bottom')].map(b=>b.getBoundingClientRect());
   const bounds=stage.getBoundingClientRect();
   for(const el of tags){
     const rect=el.getBoundingClientRect();
@@ -222,7 +247,7 @@ function nightNotes(){
     return '<div class="card"><div class="kicker">'+location+'</div><h3>'+(found?reading:inside?'Search this room':'Follow the main case')+'</h3></div>'
   }).join('');
   return '<div class="kicker">Optional case &nbsp; / &nbsp; '+digits+' of 6 connections</div><h3>The Night Line</h3>'+tip(lead)+
-    '<div class="split">'+details+'</div>'+msg('The street sign takes you outside. Cyan signs lead to rooms inside a building.','note')
+    '<div class="split">'+details+'</div>'+msg('Scan for the gold map icon at the exit. A cyan arrow leads into a side room.','note')
 }
 function isNightPuzzle(){return minigame?.id==='exchange'||minigame?.id==='post'}
 function nightPuzzle(){

@@ -44,6 +44,8 @@ vm.runInContext(`
 function exercise(){
   settings.instant=true;
   const cmd=a=>{
+    if(a==='map'&&!modal)a='spot:'+exits[state.room][0];
+    if(a==='inside')a='spot:'+entrance(state.room)[0];
     const rendered=modal||titleMode?ui.innerHTML:hud.innerHTML+spots.innerHTML;
     assert.ok(rendered.includes('data-a="'+a+'"'),a+' missing at '+places[state.room]+' '+modal+' '+rendered.slice(-750));
     command(a);
@@ -186,7 +188,31 @@ function exercise(){
       probes++
     }
   }
-  assert.equal(probes,179);
+  assert.equal(probes,178);
+  const oldLaundry=fresh();oldLaundry.room=18;oldLaundry.opened.push(18);oldLaundry.seen.door=true;
+  begin(oldLaundry);assert.ok(state.seen.prints);
+  const routes=new Set();
+  for(let n=0;n<places.length;n++){
+    const seed=fresh();seed.room=n;seed.opened=[...places.keys()];begin(seed);
+    const stepTo=([id,,x])=>{
+      routes.add(id);
+      cmd('spot:'+id);
+      let tick=0;
+      while(arrive){assert.ok(++tick<245,id+' never arrived');moveActor(1/60)}
+      assert.equal(state.chat,null);
+      if(modal==='map')assert.equal(px,reachable(n,x*8.32))
+    };
+    if(entrance(n)){
+      const dest=sideRoom(n);
+      stepTo(entrance(n));assert.equal(state.room,dest);
+      stepTo(exits[dest]);assert.equal(state.room,n)
+    }
+    stepTo(exits[n]);
+    if(n>=24)assert.equal(state.room,parentRoom(n));
+    else assert.equal(modal,'map')
+  }
+  assert.equal(routes.size,40);
+  console.log('PASS 32 scene exits and 8 story-gated side passages.');
   begin(fresh());const frames=new Set();
   approach(635);let duration=0;
   while(px!==goal){

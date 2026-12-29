@@ -1,5 +1,11 @@
 # The Alibi Engine.
 
+## Scene exits and the Night Market · 29 December 2026.
+
+- Each scene has one exit in streets.js. Eight entrances appear after the same case milestones as before. Use the same coordinates for Scan, pointer and controller input, and the walk itself. M and LT/L2 take the same route. Side rooms return to their parent.
+- The office door leads to a map with one address at first. The Spin Cycle glass doors lead out, and the wet footprints keep their original spoken line. Old saves retain that inspection. At the market, the arcade sits left of the exit. Align the screen highlights, pedestrian path and rain mask with assets/1.webp.
+- Test all 178 inspections and 40 passages with the playthrough, browser and controller checks. The Windows build is 2.1.0 and keeps the existing profile and Steam path.
+
 ## The Night Line and Windows · 28 December 2026.
 
 - Keep addresses 0–23 and all earlier save keys stable. Interior IDs 24–31 are appended. syncRooms adds them as evidence arrives or on resume. Street exits walk to the map from a district and back to the district from an interior. L3 uses the local entrance. Route animation is cancellable. Never use a side room as a city pin.

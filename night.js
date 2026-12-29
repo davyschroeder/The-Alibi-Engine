@@ -85,7 +85,7 @@ const fieldwork=[
  ['Copper pans',15,32,25,24,'Len grades his pans by sound. The little one rings like a bicycle bell.'],
  ['Soup kettle',19,60,18,20,'Ginger, spring onions and a ridiculous amount of pepper. My eyes start watering before I get close.'],
  ['Bowls',44,52,18,15,'There’s a blue house on the bottom of every bowl. I saw that little house on the telephone upstairs.'],
- ['Dumbwaiter',88,47,19,45,'There’s a brass telephone tag inside the food lift. Market, socket six.',
+ ['Dumbwaiter',96,49,8,35,'There’s a brass telephone tag inside the food lift. Market, socket six.',
   [2,'Those kids got off the train without a penny. We put a phone in every kitchen on the street.'],
   'Did anybody call you?',
   [2,'Tao did. He asked me if I’d remembered to turn the soup off.']]],

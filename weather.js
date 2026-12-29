@@ -13,7 +13,7 @@ const weather=(()=>{
         [544,109,586,117,612,88,646,84,646,217,585,217,593,168,545,137]]},
     // The noodle counter and its stools are under the striped canopy.
     // Follow the opposite eave, the crates and the foot of the lockers.
-    1:{sky:[[321,0,618,0,618,65,568,93,522,141,522,158,559,187,559,253,532,257,532,309,584,331,731,389,806,410,832,410,832,466,322,466,322,271,388,237,390,185,321,147]],
+    1:{sky:[[321,0,618,0,618,65,568,93,522,141,522,158,559,187,559,253,532,257,532,309,584,331,731,389,806,410,832,410,832,466,322,466,322,276,410,262,414,184,321,126]],
       near:[[324,0,572,0,572,89,522,141,522,161,560,190,560,250,532,257,532,309,585,332,735,394,809,411,832,411,832,466,323,466]],
       wind:.145,rate:1.28,brightness:2.12},
     3:{sky:[rect(0,87,20,245),rect(68,138,303,246),[318,61,721,61,721,306,342,306,342,274,318,274],rect(774,52,832,162)],
@@ -110,7 +110,7 @@ const weather=(()=>{
   // Wet pavement bands, in perspective: [y, left edge, right edge].
   // Impacts are behind Vale and never placed on counters, benches or walls.
   const pavement={
-    1:[[246,418,508],[278,340,524],[311,341,524],[355,341,612],[411,341,739],[453,341,797]],
+    1:[[246,424,508],[268,414,522],[287,342,524],[311,341,524],[355,341,612],[411,341,739],[453,341,797]],
     3:[[337,350,523],[380,350,691]],
     9:[[365,335,492],[407,274,492],[454,247,775]],
     10:[[364,333,644],[405,312,677],[454,276,729]],
@@ -189,8 +189,10 @@ const weather=(()=>{
     const height=c.canvas.height;
     c.save();c.scale(1,height/H);
     const town=!!field.near,wind=(field.wind??.085)+.012*Math.sin(t*.91);
+    // Clip the last stretch of a drop too, so no distant splash crosses a cabinet.
+    clip(c,field,near);
     if(!near)impacts(c,id,t,wind);
-    clip(c,field,near);c.scale(1,H/height);
+    c.scale(1,H/height);
     const market=id===1;
     const density=near?(market?165:78):town?440:505;
     const count=Math.floor(density*(field.rate||1));

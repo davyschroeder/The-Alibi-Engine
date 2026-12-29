@@ -58,7 +58,11 @@ async function play(){
       seen.add(id(b))
     }
   };
-  const go=async n=>{await tap(6);await press('go:'+n);await inspect()};
+  const go=async n=>{
+    if([0,1,18].includes(state.room))await press(id(el('.exitSpot')));
+    else await tap(6);
+    await press('go:'+n);await inspect()
+  };
   const spot=async(k,...answers)=>{await press('spot:'+k);await skip(...answers)};
   const take=async k=>{await tap(3);await press('inspect:'+k);await tap(2)};
   const use=async(k,v,...answers)=>{await take(k);await spot(v,...answers)};
@@ -152,7 +156,8 @@ async function play(){
   for(const k of [3,1,2,'OK'])await press('play:'+k);
   await skip('trustRin');await go(7);
   const inside=async(parent,id)=>{
-    await go(parent);await tap(10);assert(state.room===id,'Entering '+id);await inspect();
+    await go(parent);await select('spot:in'+id);seen.add(focused().dataset.a);
+    await tap(id===25?0:10);assert(state.room===id,'Entering '+id);await inspect()
   };
   const search=async locations=>{
     for(const [parent,id,i] of locations){
@@ -166,7 +171,7 @@ async function play(){
   await inside(6,31);await puzzle('detail31_1','01','12','20','OK');
   await spot('detail31_2','airCalls');assert(f('airCalls'),'Radio outcome');
   await tap(6);await go(7);
-  assert(rooms.size===32&&seen.size===179,'Rooms '+rooms.size+' targets '+seen.size);
+  assert(rooms.size===32&&seen.size===218,'Rooms '+rooms.size+' targets '+seen.size);
   for(const end of ['air','dark','pact','chorus']){
     await press('spot:core');await press('confirm:'+end);await press('end:'+end);
     assert(/32 \/ 32 sites.*17 clues.*5 \/ 5 side cases/.test(el('.end .micro').textContent),'Ending '+end);
@@ -193,7 +198,7 @@ async function play(){
     await page.goto(pathToFileURL(file).href);
     await page.evaluate(play);
     if(errors.length)throw Error(errors.join('\n'));
-    console.log('PASS simulated controller only, 32 rooms, 179 targets, nine puzzles, four endings, walking, disconnect, save/load, inventory and casebook.')
+    console.log('PASS simulated controller only, 32 rooms, 218 targets, nine puzzles, four endings, walking, disconnect, save/load, inventory and casebook.')
   }catch(err){
     if(shots)await page.screenshot({path:path.join(shots,'pad-error.jpg')});
     throw err

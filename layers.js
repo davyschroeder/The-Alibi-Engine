@@ -268,6 +268,15 @@ function prop(key,x,y,size){
 }
 function looseObjects(n){
   ctx.save();ctx.globalCompositeOperation='source-over';ctx.scale(1,468/466);
+  // Two fading sets of wet soles, one leaving and one returning.
+  if(n===18){
+    for(const [x,y,d,opacity] of [[375,375,-1,.58],[392,393,-1,.47],[366,411,-1,.33],[422,378,1,.62],[438,396,1,.48],[421,413,1,.36]]){
+      ctx.save();ctx.translate(x,y);ctx.scale(d,d);ctx.globalAlpha=opacity;
+      ctx.fillStyle='#061226';ctx.fillRect(-5,-6,10,6);ctx.fillRect(-4,2,8,4);
+      ctx.fillRect(-3,-7,6,1);ctx.fillStyle='#aef6fe';ctx.fillRect(-4,-7,6,1);
+      ctx.fillRect(-3,1,6,1);ctx.fillRect(4,-3,1,2);ctx.restore()
+    }
+  }
   for(const [id] of areas[n]){
     const ref=loose[id];if(!ref||f(ref[0])||id==='drawers'&&!f('archivist'))continue;
     const [key,x,y,scale]=ref;
@@ -302,8 +311,9 @@ function crowd(t){
   const routes=[[13,2,1,238,'#884e96','#e392e9'],[17,10,-1,259,'#195b76','#6ce8ed'],[11,7,1,230,'#b83c64','#ffb18e']];
   for(const [duration,delay,direction,y,color,edge] of routes){
     const p=((t+delay)%duration)/duration,depth=(y-211)/42;
-    const x=456+(p-.5)*(131+depth*94)*direction;
-    const step=p*16/depth,phase=Math.sin(step*Math.PI);
+    // Keep the far walkers in the lane between the arcade and the shop awning.
+    const x=477+(p-.5)*(72+depth*47)*direction;
+    const step=p*9/depth,phase=Math.sin(step*Math.PI);
     const alpha=Math.min(1,p*9,(1-p)*9);
     ctx.save();ctx.translate(Math.round(x),y);ctx.scale(direction*depth,depth);
     for(const reflection of [false,true]){
@@ -384,7 +394,15 @@ function streetLife(n,t,bg){
       ctx.fillStyle='#ffba5d49';ctx.fillRect(338,204+line,33,1);
       ctx.fillStyle='#ffe190';if(t%.9<.59)ctx.fillRect(339,225,4,2);break
     }
-    case 1:crowd(t);break;
+    case 1:{
+      // Unsynchronised CRT sweeps stay inside the three small screens.
+      for(const [x,y,w,h,rate,col] of [[304,216,16,16,12,'#8effff'],[332,217,14,14,9,'#fd90ff'],[392,222,10,10,8,'#75eaff']]){
+        ctx.globalAlpha=.13+.07*Math.sin(t*rate+x);
+        ctx.fillStyle=col;ctx.fillRect(x,y+Math.floor(t*rate)%h,w,2);
+        halo(x+w/2,y+h/2,col.slice(1),19,.09+.025*Math.sin(t*rate))
+      }
+      ctx.globalAlpha=1;crowd(t);break
+    }
     case 2:{
       const y=162+Math.round(30*(1+sine));
       ctx.globalCompositeOperation='lighter';halo(201,y,'42fdf6',57,.32,.11);
