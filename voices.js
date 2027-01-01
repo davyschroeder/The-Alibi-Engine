@@ -5,7 +5,7 @@ const voices=(()=>{
   const roles=[
     ['m','US',.86,.94,'Vale Investigations. You’re on speaker.'],
     ['f','US',1.03,.96,'I can keep the line open a little longer.'],
-    ['m','AU',.91,.86,'I’m closing early. Two stops.'],
+    ['m','HK',.97,.87,'I’m closing early. Two stops.'],
     ['f','GB',.91,.97,'Here. Watch the sample under the black light.'],
     ['f','US',.93,.89,'I saved you a seat.'],
     ['m','GB',.81,.87,'I filed a thousand endings for your sister.'],
@@ -48,7 +48,12 @@ const voices=(()=>{
       let best=-Infinity;
       for(const v of bank){
         const type=low.test(v.name)?'m':high.test(v.name)?'f':'';
-        const score=(type===gender?8:type?-9:0)+(v.lang.toUpperCase().endsWith(accent)?4:0)
+        // Favour the local English voices for Len when available. A manual
+        // assignment still wins. Never opt a player into online voices.
+        const locale=v.lang.toUpperCase().replace('_','-');
+        const fit=i===2&&/^EN-(HK|SG|PH)$/.test(locale)&&type!=='f'&&
+          !/\b(Yan|Luna|Rosa)\b/i.test(v.name)?(/\b(Wayne|Mitchell)\b/i.test(v.name)?19:11):0;
+        const score=(type===gender?8:type?-9:0)+(locale.endsWith(accent)?4:0)+fit
           +(/natural|enhanced|premium|neural/i.test(v.name)?6:0)
           -(/whisper|novelty|bells|bad news|good news|jester|hysterical|boing|wobble|organ|zarvox|trinoids/i.test(v.name)?45:0)
           -(taken.get(key(v))||0)*30;

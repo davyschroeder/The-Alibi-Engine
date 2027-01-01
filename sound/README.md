@@ -4,6 +4,11 @@ The English cast uses generated speech. The 622 takes total about 49 minutes and
 
 ## Cast and credits.
 
+Len Wu has a separate playback treatment in len.js. The market scene, conversation log, Night Line and cast preview use the same edited voice. Existing offline voice banks remain valid.
+
+The treatment uses pitch-synchronous overlap-add on voiced passages of the original M5 recordings. The marked pulses follow the 32 kHz source, with subtler changes to breath and timing around the letter and the call home. Two short word edits use existing cast audio from cdd6c040696a and 504af3cd1b08 to recover missing words. The source recordings of those characters are unchanged.
+
+
 | Source | Characters and voice IDs |
 | --- | --- |
 | [Supertonic 2 by Supertone](https://huggingface.co/Supertone/supertonic-2/tree/75e6727618a02f323c720cba9478152d4bc16ca4) | Silas Vale M2, Mira Sen F3, Len Wu M5, Dr Ada Kade F4, Inez Blue F1, Juno Vale F5, Orin Voss M3, Kit Dial M1, Pax F2, Tao Wu M4 |

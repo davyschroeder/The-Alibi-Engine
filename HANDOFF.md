@@ -12,6 +12,12 @@ Large uploads through a chat connector have hung before and the temporary worksp
 6. **Verify before you say it is done.** Read the branch back, compare the file list and sizes with your own copy, and report the commit SHA plus anything that did not get uploaded.
 7. **Leave out** caches, build output, `node_modules` and nested ZIPs. Never force-push, and never overwrite newer work on `main`.
 
+## Len Wu · 1 January 2027.
+
+- Keep len.js before voicepack.js in the browser and the offline bundle. Only voicePack.clip for cast member 2 invokes the edit. The original 622 recordings and hashes remain valid, including cached downloads. No online speech service is needed. A manually selected device voice still takes priority.
+- The edit is specific to the installed takes. Keys are takeKey values. The first entry in each run is an absolute sample at 32 kHz, followed by successive pulse spacings. Silence edits are in milliseconds. If a clip changes, remove or remeasure its marks with Praat periodic cross-correlation before shipping. Update the two pickups if their source changes. The player bypasses marks that no longer fit.
+- Run node test/voices.cjs to exercise all 16 edits, the two restored fragments, previews, playback and cache recovery. The audio buffer used to animate lips is the final one heard by the player. The script does not change saves.
+
 ## Living City · 1 January 2027.
 
 - Load city.js before the first scene. stageLayers draws the city behind machinery, characters and the foreground. All effects use the existing scene clock. Keep room changes and restores wired to resetLayers. Never store an animation timer in a save.

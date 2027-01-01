@@ -42,6 +42,24 @@ async function check(){
     await p.locator('.roleSample').first().waitFor();
     assert.equal(await p.locator('.roleSample').count(),18);
     await shot('cast');
+    // The sample, game and casebook must use the same Len treatment.
+    await press('audition:2');await p.locator('#stage.voicing').waitFor();
+    const reviewed=await p.evaluate(async lines=>{
+      let checked=0;
+      for(const [,i,line] of lines){
+        const key=takeKey(i,line),[n,start,len]=recordings.index[key];
+        const bank=await (await caches.open('alibi-voices-v1')).match('sound/'+recordings.files[n][0]);
+        const original=await sound.decode((await bank.arrayBuffer()).slice(start,start+len));
+        const played=await voicePack.clip(i,line),track=played.getChannelData(0);
+        if(played.length===original.length||!track.every(Number.isFinite)||
+           !track.some(x=>Math.abs(x)>.08)||track.some(x=>Math.abs(x)>1))throw Error('Len voice edit '+key);
+        const delta=({'1eixz6z':.144,'jtqano':-.356})[key];
+        if(delta&&Math.abs(played.duration-original.duration-delta)>.003)throw Error('Missing pickup '+key);
+        checked++
+      }
+      return checked
+    },require('../tools/cues.json').filter(row=>row[1]===2));
+    assert.equal(reviewed,16);
     await press('audition:8');await p.locator('#stage.voicing').waitFor();
     await press('close');await p.locator('#stage.voicing').waitFor({state:'detached'});
     await p.reload();await press('resume');await press('pause');await press('settings');await press('cast');
@@ -84,7 +102,7 @@ async function check(){
     await p.locator('[data-a="voicemode:off"]').waitFor();
     assert.equal(count,beforeReload);
     assert.deepEqual(errors,[]);
-    console.log('PASS consent, bad data, retry, cache, 18 previews available, replay, stop, removal, cancellation and session-only storage.',summary[0],'decoded clips,',summary[1],'seconds.')
+    console.log('PASS all 16 Len Wu lines, consent, bad data, retry, cache, 18 previews available, replay, stop, removal, cancellation and session-only storage.',summary[0],'decoded clips,',summary[1],'seconds.')
   }finally{await browser.close()}
 }
 function recordCount(){return fs.readdirSync(path.join(root,'sound')).filter(n=>n.endsWith('.bin')).length}

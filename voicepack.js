@@ -52,12 +52,27 @@ const voicePack=(()=>{
     memory.set(n,data);
     return data
   }
-  async function clip(i,line){
-    const range=index[takeKey(i,line)];
+  async function recorded(key){
+    const range=index[key];
     if(!range)throw Error('Unrecorded line');
     const [n,offset,len]=range;
     const b=await block(n);
     return sound.decode(b.slice(offset,offset+len))
+  }
+  async function clip(i,line){
+    const key=takeKey(i,line),dry=await recorded(key);
+    if(i!==2||typeof lenWu==='undefined'||typeof AudioBuffer==='undefined')return dry;
+    const voice=lenWu.edit(dry,key);
+    const patch=lenWu.patches[key];
+    if(voice===dry||!patch)return voice;
+    // Both pickups are in the installed cast. Never lose the main line
+    // because an optional bank has been evicted or is unavailable offline.
+    try{
+      const original=await recorded(patch.key);
+      const word=lenWu.edit(original,patch.key);
+      if(word!==original)return lenWu.join(voice,word,patch)
+    }catch{}
+    return voice
   }
   function cancel(){
     controller?.abort();controller=null;pending=null
