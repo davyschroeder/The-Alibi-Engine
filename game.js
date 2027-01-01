@@ -41,7 +41,7 @@ const sym=(a,i,n,cl='square')=>btn(a,icon(i),cl,`aria-label="${n}" title="${n}"`
 const row=content=>`<div class="row">${content}</div>`;
 const actions=content=>`<div class="actions">${content}</div>`;
 // Put name tags above the head rather than across the eyes.
-const nameTops={len:22,doctor:18,inez:15,oren:43,ruth:15,kit:31,rin:23,pax:20,sui:28,priest:18,finch:23,voss:25};
+const nameTops={len:22,doctor:18,inez:15,oren:43,ruth:15,kit:31,rin:23,pax:32,sui:28,priest:18,finch:23,voss:25};
 const pic=i=>`<canvas class="portrait" data-face="${i}" width="145" height="145"></canvas>`;
 const itemPic=id=>`<canvas data-item="${id}" width="20" height="20"></canvas>`;
 const choice=(s,k,i)=>btn(k,`<b>0${i+1}</b> ${s}`,'choice');
@@ -147,7 +147,7 @@ function travel(n){
 let sceneTargets=[];
 function displayHUD(){
   const n=state.room,chapter=actNo(),hasHud=!state.chat&&!state.end;
-  stage.classList.toggle('lowFloor',n===22||n===23);
+  stage.classList.toggle('lowFloor',n===11||n===22||n===23);
   if(!hasHud){sceneTargets=[];hud.innerHTML=spots.innerHTML='';return}
   leadKeys=new Set(settings.markers?steps().map(s=>s[0]):[]);
   const oldScroll=$('.bag')?.scrollLeft||0;
@@ -169,7 +169,9 @@ function displayHUD(){
     const kind=route?(out?'exitSpot':'insideSpot')+(city?' cityExit':''):'';
     const symbol=route?icon(city?'map':'arrow'):'';
     const edge=route?(x<12?' westEdge':x>88?' eastEdge':''):'';
-    const lead=isLead(id),sx=Math.min(100-w,Math.max(0,x-w/2)),sy=Math.min(90-h,Math.max(0,y-h/2));
+    // The grate at Sluice Nine is visible because this room uses lowFloor.
+    const floor=n===11?96:n===1||n===10?92:90;
+    const lead=isLead(id),sx=Math.min(100-w,Math.max(0,x-w/2)),sy=Math.min(floor-h,Math.max(0,y-h/2));
     const lift=nameTops[id]===undefined?'':('top:'+((nameTops[id]-sy)*100/h)+'%;');
     return btn('spot:'+id,`<span class="dot"></span><span class="tag" style="${lift}transform:translateX(${edge?0:x<10?2:x>90?-2:0}cqw)">${symbol}${label}</span>`,'spot '+(kind+edge||(lead?'lead':state.seen[id]?'done':'look')),`style="left:${sx}%;top:${sy}%;width:${w}%;height:${h}%" aria-label="${hint}" data-tip="${hint}"`)
   }).join('');
@@ -188,16 +190,17 @@ function focusText(name='',slot=''){
 }
 // A spoken choice precedes the reply without changing story or save state.
 let spokenChoice='',epilogueLines=[];
-function replayButton(action='repeat',label='Replay voice'){
+function replayButton(action,label){
   return voices.enabled()?sym(action,'sound',label,'listen'):''
 }
 function dialogue(){
   modal='dialog';const q=state.chat,[i,line]=q.lines[q.index],last=q.index===q.lines.length-1,opts=last?q.choices:[];
+  const counter=q.lines.length>1?'<span class="micro">'+(q.index+1)+' / '+q.lines.length+'</span>':'';
   const print=q.index===q.illustratedLine&&storyPrints[state.room];
   const still=print?`<img class="storyArt" alt="${artwork[print][2]}">`:'';
   ui.innerHTML=`${still}<div class="chat" ${opts.length?'':'data-next="1"'}><div class="box">${pic(i)}
-    <div class="speech" aria-live="polite"><div class="kicker talker">${names[i]}${replayButton()}<span id="voiceStatus" aria-hidden="true"></span></div>${line}
-    ${opts.length?'<div class="choices">'+opts.map(([s,k],j)=>choice(s,'answer:'+k,j)).join('')+'</div>':row('<span class="micro">'+(q.index+1)+' / '+q.lines.length+'</span>'+btn('advance',(last?'Close':'Next')+icon('arrow'),'advance'))}</div></div></div>`
+    <div class="speech" aria-live="polite"><div class="kicker talker">${names[i]}<span id="voiceStatus" aria-hidden="true"></span></div>${line}
+    ${opts.length?'<div class="choices">'+opts.map(([s,k],j)=>choice(s,'answer:'+k,j)).join('')+'</div>':row(counter+btn('advance',(last?'Close':'Next')+icon('arrow'),'advance'))}</div></div></div>`
   const step=q.index;
   voices.readLines(spokenChoice?[[0,spokenChoice],[i,line]]:[[i,line]],()=>{
     if(!last&&modal==='dialog'&&state.chat===q&&step===q.index)advance()

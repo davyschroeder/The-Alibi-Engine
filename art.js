@@ -214,7 +214,7 @@ function reachable(room,x){
 const marks={
   phone:635,pc:263,walk:448,len:347,crate:336,locker:566,soda:666,doctor:568,inez:230,piano:275,ash:253,
   oren:522,film:554,ruth:369,bollard:356,kit:438,mixer:490,reel:579,
-  stand:211,voss:318,lap:553,rin:275,pax:430,sui:462,priest:266,
+  stand:211,voss:318,lap:553,rin:275,pax:456,sui:462,priest:266,
   finch:612,press:296,posterWall:677,safe:710,grid:319,radio:558
 };
 let px=280,goal=280,dir=1,walk=0,arrive=null,hover='',lastTick=0,elapsed=0;
@@ -471,7 +471,7 @@ function actor(t,room){
 }
 // Stage-specific animation is anchored to the painted prop, behind live actors.
 const speakers={1:[2,112,178],2:[3,701,146],4:[4,124,122],6:[5,646,259],
-  10:[9,161,155],12:[10,218,230],15:[11,101,179],16:[12,562,174],
+  10:[9,161,155],12:[10,218,230],15:[11,101,179],16:[12,570,211],
   17:[13,666,231],19:[14,142,146],23:[15,495,180]};
 // Facial details are keyed to the original stage pixels. The rest of the
 // speaker stays on its own side of the counter, even when Vale walks past.

@@ -12,7 +12,7 @@ function element(id){
 const saves=new Map();
 const sandbox={console,assert,Image:class {},window:{addEventListener:noop},document:{addEventListener:noop,querySelector:element,querySelectorAll:()=>[]},matchMedia:()=>({matches:false}),requestAnimationFrame:noop,setTimeout:noop,clearTimeout:noop,localStorage:{getItem:k=>saves.get(k)??null,setItem:(k,v)=>saves.set(k,v)}};
 const game=vm.createContext(sandbox);
-for(const file of ['audio','recordings','voicepack','voices','weather','layers','gait','art','night','case','inspection','streets','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
+for(const file of ['audio','recordings','voicepack','voices','weather','layers','city','gait','art','night','case','inspection','streets','game']) vm.runInContext(fs.readFileSync(path.join(gameRoot,file+'.js'),'utf8'),game,{filename:file+'.js'});
 // Validate the real scripts against the published ranges, even on a silent CI host.
 const pack=vm.runInContext('recordings',game);
 const seen=new Set(),crypto=require('node:crypto');

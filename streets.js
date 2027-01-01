@@ -22,7 +22,7 @@ const exits=[
   ['Office door',94,47,12,65],       ['Market street',56.25,53,13.5,39],
   ['Clinic door',38,48,7,37],        ['Platform exit',79,76,15,21],
   ['Club aisle',46,74,19,24],        ['Garden path',47,73,19,25],
-  ['Archive aisle',39,79,16,19],     ['Return bridge',51,77,16,21],
+  ['Archive aisle',39,79,16,19],     ['Return bridge',50,85,17,10],
   ['Landing',55,81,18,16],          ['Waterfront',51,66,20,30],
   ['Quayside',77.5,73,13,24],         ['Service walkway',65,78,17,20],
   ['Studio exit',73,80,11,17],       ['Centre aisle',49,80,21,17],
@@ -31,14 +31,14 @@ const exits=[
   ['Glass doors',48.5,53,17,49],     ['Chapel aisle',46,78,21,19],
   ['Next carriage',5,68,10,26],     ['School corridor',70,78,15,20],
   ['Tower stairs',39,81,11,16],     ['Pressroom exit',94,80,12,16],
-  [13,79,18,18], [85.5,50,12.5,55], [9,76,15,23], [86,80,18,17],
+  [13,79,18,18], [84,80,17,18], [9,76,15,23], [86,80,18,17],
   [7,49,13,58], [70,78,15,20], [81,70,15,26], [13,79,17,18]
 ].map((p,n)=>n<24?[n===0?'exit':n===18?'door':'out'+n,...p]:['out'+n,places[parentRoom(n)],...p]);
 
 // Only add a side passage after its story flag has unlocked the room.
 const entrances=[
   [27,78,11,19], [31.5,40,7,24], [61,69,13,20], [6,74,12,22],
-  [3.5,51,7,29], [6,41,10,44], [45,74,14,21], [31,54,10,30]
+  [3.5,51,7,29], [6,41,10,44], [45,74,14,21], [36.5,56,6,26]
 ].map((p,i)=>['in'+(i+24),places[i+24],...p]);
 function entrance(n){
   const dest=sideRoom(n);
@@ -202,10 +202,13 @@ function nightAction(k){
   }
   if(!k.startsWith('detail'))return false;
   const [n,i]=k.slice(6).split('_').map(Number),lines=fieldwork[n][i].slice(5);
+  livingCity.inspect(elapsed);
   const known=cluesNight.findIndex(([id])=>id===k);
   if(known!==-1){
     const first=!f('noted'+known);
-    if(first){set('noted'+known);state.newProof=true;announce.push('Night Line · '+cluesNight[known][1]);sound.cue('console')}
+    if(first){set('noted'+known);state.newProof=true;announce.push('Night Line · '+cluesNight[known][1])}
+    if(returnCalls[k])sound.cue(k,returnCalls[k].pan);
+    else if(first)sound.cue('console');
     talk(first?lines:lines.slice(0,1));return true
   }
   if(k==='detail24_0'){
@@ -290,7 +293,6 @@ function nightLight(n,t){
       halo(151+Math.sin(17*i+t)*23,205-85*p,'eee8cc',14+10*p,.065*(1-p))
     }
   }
-  if(n===29)halo(547,142,'ff2214',65,.08+.68*Math.pow(Math.max(0,Math.cos(t*1.6)),9));
   if(n===31&&!f('dispatch'))halo(450,296,'ffca3a',45,.18+.07*Math.sin(t*2));
   ctx.restore()
 }

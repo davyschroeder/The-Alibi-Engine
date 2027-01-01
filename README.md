@@ -14,6 +14,12 @@ For a complete offline copy, download the repository with **Code → Download ZI
 
 The game is in English. Play with a controller, mouse, touchscreen or keyboard. For phones, turn the screen sideways. Turn off **Rain & lightning visuals** in Settings to keep other animations running. Reduce motion also hides the weather. Adjust **Rain & ambience** separately from effects, voices and music.
 
+## Living City.
+
+Watch the air traffic weave past Skybridge and follow the lighthouse beam across the water from the Pilot House. A shower can strengthen while you walk between districts. Indoors, look for rain on the far side of the glass.
+
+Try the recorder at the Night Exchange and look in the dressing room mirror. The night operator’s three signals can be heard again by inspecting the objects where you first found them. Single remarks now leave more space for the text. Replay is still available with R, X or Square.
+
 ## The Night Line.
 
 A reel turns up above Silas’s office. A voice asks him for thirty-two phone calls, one for each child on a train that should have been empty. Follow the cyan entrances across Vesper City, rebuild the telephone exchange and decide who should hear the calls. The Night Line tab in the casebook keeps the details you have found.
@@ -47,7 +53,7 @@ Use the shoulder buttons to reach every interaction point in a room. To combine 
 
 Choose **Download voices** on your first new game or continue with audio enabled. The optional 24.2 MB pack contains 622 AI-generated English clips for 18 characters. No speech models run on the player’s device. Subtitles stay on. **Device voices** uses the browser’s speech service where available. Online system voices are opt-in. **Text only** keeps the soundtrack and effects.
 
-Open **Settings → English voices** to change modes, resume an interrupted download or remove the pack without losing your save. **Settings → Voice cast** lets you preview each character. Dialogue lowers the other sounds automatically. Tap the speaker or press **R** to hear a line again. Turn on **Auto-advance spoken lines** to listen through a conversation until a choice or the last line.
+Open **Settings → English voices** to change modes, resume an interrupted download or remove the pack without losing your save. **Settings → Voice cast** lets you preview each character. Dialogue lowers the other sounds automatically. Press **R** or the controller’s **X / Square** to hear a line again. Turn on **Auto-advance spoken lines** to listen through a conversation until a choice or the last line.
 
 ## Artwork.
 
@@ -85,6 +91,7 @@ The game uses classic browser scripts, Canvas 2D and Web Audio. No package insta
 
 - Run `node test/playthrough.cjs` to exercise the two investigation orders, saves, puzzles and endings in a stub DOM. It also walks to all 178 inspection targets and 40 passages and verifies responses and facing directions.
 - Run `node test/smoke.cjs` with Google Chrome installed to verify the offline build in a real browser. Set CHROME to the executable if needed.
+- Run `node test/city.cjs` with the same Chrome and Playwright setup to check the artwork targets, overlapping controls, weather and machinery.
 - Run `node test/voices.cjs` with the same Chrome and Playwright setup as the browser test. It checks download consent, recovery, storage, decoding, playback and removal. See [the audio notes](sound/README.md) for credits, casting and editing a take.
 - Run `node test/controller.cjs` with the same setup to play from the title through all four endings with simulated Gamepad API input. Set `GAME_SHOTS` for screenshots.
 - Run `node test/browser.cjs` with Chrome and the development dependency `playwright-core@1.58.2` installed. It exercises desktop and emulated touch input through all four endings, including interviews, the evidence board, saved games, and screen geometry checks. Set `GAME_SHOTS` to an output folder to save screenshots.

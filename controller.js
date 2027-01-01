@@ -85,7 +85,7 @@ function controllerGuide(){
     }else if(!modal){
       const menu=$('.menu');
       if(menu)menu.dataset.controls=keys[0]+'  Select     '+keys[8]+'  Controls'
-    }else if(modal==='dialog')mark('.chat .listen',2);
+    }
     stage.dataset.accept=keys[0]
   }
   // The game rebuilds buttons after a puzzle entry, a move or a dialogue line.

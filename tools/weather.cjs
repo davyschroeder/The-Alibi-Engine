@@ -69,7 +69,8 @@ function sample(data,coverage,room){
   return weight
 }
 (async()=>{
-  const atlas=Buffer.alloc(area*4*4*4);
+  const rows=Math.ceil(tiles.length/4);
+  const atlas=Buffer.alloc(area*4*4*rows);
   for(const [index,n] of tiles.entries()){
     const source=await loadImage(path.join(root,n+'.webp'));
     const c=createCanvas(W,H).getContext('2d');
@@ -99,6 +100,6 @@ function sample(data,coverage,room){
     }
     console.log(n,Math.round(sum)+' pixels')
   }
-  const out=await sharp(atlas,{raw:{width:W*4,height:H*4,channels:4}}).webp({lossless:true,effort:5}).toFile(path.join(root,'weather.webp'));
+  const out=await sharp(atlas,{raw:{width:W*4,height:H*rows,channels:4}}).webp({lossless:true,effort:5}).toFile(path.join(root,'weather.webp'));
   console.log(out.size+' bytes')
 })();

@@ -166,6 +166,16 @@ const sound = (() => {
   function cue(kind,x=0){
     if(!ac||document.hidden||settings.muted||!settings.fx)return;
     const b=pan(fx,x),t=ac.currentTime+.004;
+    // The Night Line uses the same timings for sound and the physical prop.
+    const call=returnCalls[kind];
+    if(call){
+      for(const dt of call.starts){
+        metal(b,t+dt,832,.024,call.decay);
+        partial(b,t+dt,839,.014,call.decay*.91)
+      }
+      if(kind==='detail29_3')water(b,t+1.49,.62);
+      return
+    }
     switch(kind){
       case 'scan':partial(b,t,340,.019,.43,2880,.038);air(b,t,2600,.032,.29,.12);break;
       case 'sample':metal(b,t,1323,.041,.65);metal(b,t+.087,1848,.018,.39);break;

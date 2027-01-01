@@ -1,69 +1,75 @@
 'use strict';
 // THE NIGHT LINE. Entries are [label, centre x, centre y, width, height, ...spoken lines].
 // The appended targets keep the old IDs and order intact.
+// Bell strikes measured in seconds from a successful inspection.
+const returnCalls={
+  detail28_0:{starts:[.08],decay:1.55,pan:-.45},
+  detail29_3:{starts:[.08,1.08],decay:.35,pan:.54},
+  detail30_3:{starts:[.08,.38,.68],decay:.27,pan:.63}
+};
 const fieldwork=[
  [
  ['Desk lamp',57,45,11,14,'Three tenants in this building know how to fix that lamp. All three send me a bill.'],
  ['Palm',78,31,9,21,'Juno watered it on Sundays. For the first year I kept forgetting which day it was.']],
  [
- ['Stock pot',22.5,59,12,12,'Len lets the broth simmer overnight. He says the city tastes different after the last train.'],
- ['Drain',69,81,12,8,'A little river of pink and blue. There’s a wedding ring caught in the grate.']],
+ ['Stock pot',20,58,10,10,'Len lets the broth simmer overnight. He says the city tastes different after the last train.'],
+ ['Drain',67,87,14,10,'A little river of pink and blue. There’s a wedding ring caught in the grate.']],
  [
- ['Orchids',73,41,9,14,'Real orchids. The card says thanks for helping me forget who sent these.'],
+ ['Orchids',72,40,9,15,'Real orchids. The card says thanks for helping me forget who sent these.'],
  ['Cross',94,21,9,10,'The red cross runs on a separate circuit. It stayed lit through the flood.']],
  [
- ['Strip light',55,29,13,9,'The ballast hums a half step below the rails. Dad used to tune his guitar down here.'],
+ ['Strip light',50,14,15,10,'The ballast hums a half step below the rails. Dad used to tune his guitar down here.'],
  ['Signal post',6,52,7,17,'A hundred layers of yellow paint. You can still feel the old flood line with your thumb.']],
  [
  ['Neon moon',26,24,10,12,'On my first date here I promised her the moon. The owner wanted eighty for it.'],
- ['Curtain',6,21,9,14,'Behind the velvet there’s a little brass hook for the singer’s coat. Still warm.']],
+ ['Curtain',5,17,10,10,'Behind the velvet there’s a little brass hook for the singer’s coat. Still warm.']],
  [
- ['Fern',39,52,9,13,'There’s a wedding photograph in the soil. Somebody was expecting a family tree.'],
- ['Lantern',83,23,10,11,'A moth has been circling that lamp for as long as I’ve been here. We both need a better plan.']],
+ ['Fern',32,51,10,14,'There’s a wedding photograph in the soil. Somebody was expecting a family tree.'],
+ ['Lantern',89,16,10,14,'A moth has been circling that lamp for as long as I’ve been here. We both need a better plan.']],
  [
- ['Ladder',22,37,8,24,'Bottom rung polished bright. Nobody ever asks for the high shelves.'],
- ['Reading stool',73,77,8,13,'One short leg, propped up with a folded copy of the city charter.']],
+ ['Ladder',28,48,10,39,'Bottom rung polished bright. Nobody ever asks for the high shelves.'],
+ ['Reading stool',73,78,9,15,'One short leg, propped up with a folded copy of the city charter.']],
  [
- ['Catwalk',35,73,11,12,'The metal under my feet is warm. All those summers people paid to live twice.'],
+ ['Catwalk',50,71,16,17,'The metal under my feet is warm. All those summers people paid to live twice.'],
  ['Suspension cables',67,23,9,14,'A cable as thick as my wrist. Somebody tied a tiny pink ribbon around it.']],
  [
  ['Suitcase',10,83,10,9,'She packed for two nights. I’ve had seven years to get used to that.'],
- ['Framed photo',86,43,9,12,'That blur with his eyes shut is me. She kept the one where I was laughing.']],
+ ['Framed photo',88,54,8.5,11,'That blur with his eyes shut is me. She kept the one where I was laughing.']],
  [
  ['Bridge',49,24,17,10,'I used to take that bridge to school. On the way home we always walked the long way.'],
  ['Candles',35,76,11,11,'The wax has set around a set of keys. Someone came home with nowhere to use them.']],
  [
- ['Mooring rope',12,79,14,12,'My sister could tie a bowline one handed. I still have to say the bit about the rabbit.'],
- ['Dock crane',79,23,11,14,'They left the hook hanging above the old ferry berth. When the tide turns it rings against the mast.']],
+ ['Mooring rope',10,85,18,14,'My sister could tie a bowline one handed. I still have to say the bit about the rabbit.'],
+ ['Dock crane',77,18,17,21,'They left the hook hanging above the old ferry berth. When the tide turns it rings against the mast.']],
  [
  ['Warning lamp',18,23,9,11,'There’s a dead fly inside the warning light. It casts a very convincing shadow.'],
- ['Floor grate',33,80,14,8,'Dry as a bone. The pumps on this side had a maintenance budget.']],
+ ['Floor grate',38,90,24,12,'Dry as a bone. The pumps on this side had a maintenance budget.']],
  [
- ['Lava lamp',13,39,9,14,'A tiny red planet goes up and comes down. The only thing in here that keeps a schedule.'],
+ ['Lava lamp',11,46,8,18,'A tiny red planet goes up and comes down. The only thing in here that keeps a schedule.'],
  ['Coffee mug',63,72,8,11,'The coffee has a skin. Kit’s been on the air longer than he thinks.']],
  [
  ['Light columns',31,31,9,19,'They turn the lights up whenever a witness cries. Helps the cameras.'],
  ['Bench',53,62,18,11,'Somebody under the bench carved the same word a hundred times. Please.']],
  [
  ['Orrery',7,24,9,13,'Solid gold planets. He’s got the whole solar system going around his desk.'],
- ['Bonsai',93,30,9,19,'A tree older than this tower. They took the roof off to bring it in.']],
+ ['Bonsai',94,24,11,21,'A tree older than this tower. They took the roof off to bring it in.']],
  [
- ['Searchlights',53,25,11,13,'The beams never cross. Even the sky has property lines.'],
- ['Call button',96,45,6,12,'There’s a thumbprint in red ink. Someone went straight from the press to the lift.']],
+ ['Searchlights',40,23,16,24,'The beams never cross. Even the sky has property lines.'],
+ ['Call button',97,49,6,14,'There’s a thumbprint in red ink. Someone went straight from the press to the lift.']],
  [
  ['Scrap heads',9,66,13,16,'A box of identical faces. I catch myself apologizing when I bump into it.'],
  ['Cable reels',88,49,12,12,'The green cable costs double. Pax says it’s the last spool of municipal copper.']],
  [
- ['Pendulum',32,49,10,19,'That pendulum’s a teaspoon. Somebody had to finish the job before breakfast.'],
+ ['Pendulum',31,52,9,22,'That pendulum’s a teaspoon. Somebody had to finish the job before breakfast.'],
  ['Tea service',94,75,10,11,'Two cups and a mountain of sugar. The only thing she measures by eye.']],
  [
  ['Extractor',16,20,8,10,'Somewhere behind that fan is the other half of every sock I own.'],
- ['Bench seats',64,58,12,13,'My mother used to sit here and do the crossword in ink. Never saw her cross a word out.']],
+ ['Bench seats',63,69,11,14,'My mother used to sit here and do the crossword in ink. Never saw her cross a word out.']],
  [
- ['Hanging lamp',28,23,9,14,'The glass is thick enough to stop a stone. They’ve had to replace it twice.'],
+ ['Hanging lamp',25,15,10,12,'The glass is thick enough to stop a stone. They’ve had to replace it twice.'],
  ['Steps',67,74,10,12,'The steps have a shallow groove down the middle. People come here on their knees.']],
  [
- ['Red seats',78,68,12,15,'A child’s initials pressed into the vinyl with a thumbnail. My hand fits over both letters.'],
+ ['Red seats',76.25,68,12,15,'A child’s initials pressed into the vinyl with a thumbnail. My hand fits over both letters.'],
  ['Window',24,37,15,16,'The lights on the other side of the glass line up like passengers waiting to get on.']],
  [
  ['Globe',94,24,8,11,'There’s a pin in every city the class wrote to. A piece of string runs all the way to Lima.'],
@@ -72,8 +78,8 @@ const fieldwork=[
  ['Storm light',12,21,10,11,'A yellow work lamp on a cable. I can make out a handprint in the dust.'],
  ['Service drawer',72,79,11,10,'A pack of cards. All four queens have little moustaches. I know that handwriting.']],
  [
- ['Desk lamp',68,41,8,10,'It’s aimed straight at the ink. Finch checks the first copy while the page is still warm.'],
- ['Paper stack',45,78,11,10,'A city’s worth of clean white paper. I can barely bring myself to put a hand on it.']],
+ ['Desk lamp',75,47,10,12,'It’s aimed straight at the ink. Finch checks the first copy while the page is still warm.'],
+ ['Paper stack',60,85,24,10,'A city’s worth of clean white paper. I can barely bring myself to put a hand on it.']],
  [
  ['Patch board',17,43,26,43,'Three brass sockets have fresh scratches. Market, clinic, rail. The numbers are missing.'],
  ['Lead glass',48,34,21,36,'From up here the tracks curve back on themselves. You could ride all night and end up at your own front door.'],
@@ -85,7 +91,7 @@ const fieldwork=[
  ['Copper pans',15,32,25,24,'Len grades his pans by sound. The little one rings like a bicycle bell.'],
  ['Soup kettle',19,60,18,20,'Ginger, spring onions and a ridiculous amount of pepper. My eyes start watering before I get close.'],
  ['Bowls',44,52,18,15,'There’s a blue house on the bottom of every bowl. I saw that little house on the telephone upstairs.'],
- ['Dumbwaiter',96,49,8,35,'There’s a brass telephone tag inside the food lift. Market, socket six.',
+ ['Dumbwaiter',89,41,21,43,'There’s a brass telephone tag inside the food lift. Market, socket six.',
   [2,'Those kids got off the train without a penny. We put a phone in every kitchen on the street.'],
   'Did anybody call you?',
   [2,'Tao did. He asked me if I’d remembered to turn the soup off.']]],

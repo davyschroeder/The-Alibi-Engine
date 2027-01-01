@@ -103,7 +103,7 @@ p+p{margin-top:.7cqw}
 .speech .kicker{font-size:1.19cqw;margin:.18cqw 0 .6cqw;color:var(--gold)}
 .advance{align-self:flex-end;height:2.1cqw;margin-top:.32cqw;color:var(--ice);font-weight:bold;letter-spacing:.08em;text-transform:uppercase;font-size:1.01cqw}
 .advance svg{width:1.18cqw;animation:pulse 1.2s infinite}
-.speech>div.row{justify-content:space-between}
+.speech .advance{margin-left:auto}
 .choices{display:grid;gap:.44cqw;margin-top:.84cqw}
 .choice{background:#151c2d;border:1px solid #374356;padding:.62cqw .98cqw;font-size:1.3cqw;color:var(--paper);line-height:1.29;width:100%}
 .choice b,.chip b{color:var(--ice);font-size:1.08cqw;font-weight:normal}
@@ -383,7 +383,7 @@ button.pinned:hover{background:#fff0d6;color:#420c0b}
 
 .speech .talker{display:flex;align-items:center;gap:.77cqw;min-height:2cqw;flex-wrap:wrap}
 .listen{display:inline-flex;color:var(--ice);align-items:center;justify-content:center;vertical-align:middle;border:1px solid #536477;background:#0d1926;min-width:3.1cqw;min-height:2.55cqw}
-.listen:hover,.voicing .talker .listen{background:#183339;border-color:var(--ice)}
+.listen:hover{background:#183339;border-color:var(--ice)}
 #voiceStatus{color:var(--ice);font-size:.92em;letter-spacing:.065em}
 #voiceStatus:not(:empty)::before{content:'▶ ';font-size:.82em}
 .card .listen{margin:0 .6cqw}
@@ -453,7 +453,6 @@ button.pinned:hover{background:#fff0d6;color:#420c0b}
 .gamepad .bag:not(:has(.slot:nth-child(6):not(.empty))) .padTips{
   display:block;margin:auto;font-weight:bold;color:#a8c9cd;white-space:pre;font-size:1.2cqw
 }
-.gamepad .listen[data-pad]{gap:.5cqw;padding:0 .45cqw}
 .gamepad .chat .choice.padFocus b{display:none}
 .gamepad .chat .advance.padFocus{padding:0 .75cqw}
 .gamepad .chat .padFocus{outline-offset:0}

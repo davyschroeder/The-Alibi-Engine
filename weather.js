@@ -4,6 +4,13 @@
 // behind all the panes, so drops keep their speed as they cross glazing bars.
 const weather=(()=>{
   const W=832,H=466,rect=(l,t,r,b)=>[l,t,r,t,r,b,l,b],all=rect(0,0,W,H);
+  // Frames, mullions and interior props occlude the same exterior for
+  // rain, rivulets and passing lights.
+  function arch(x,y,r,base){
+    const arc=[x-r,base];
+    for(let i=0;i<=12;i++)arc.push(x-r*Math.cos(i*Math.PI/12),y-r*.88*Math.sin(i*Math.PI/12));
+    return [...arc,x+r,base]
+  }
   const fields={
     rain:{sky:[all],wind:.09,rate:.76},
     0:{sky:[rect(244,69,344,217),rect(359,36,539,217),rect(545,64,646,217)],
@@ -54,6 +61,20 @@ const weather=(()=>{
       cover:[rect(17,0,23,250),rect(130,20,136,251),rect(202,60,207,249),
         [0,108,53,123,53,130,0,116],[86,45,158,83,158,91,86,54],
         [0,191,225,212,225,219,0,199],[186,157,224,166,224,172,186,164]],wind:.22},
+    24:{sky:[arch(321,49,39,266),arch(435,49,40,266),arch(552,49,41,266)],
+      cover:[rect(275,46,600,54),rect(275,136,600,144),rect(524,228,598,270)],rate:1.04,brightness:1.7},
+    25:{sky:[[279,131,300,104,611,104,611,205,279,205]],
+      cover:[rect(377,98,397,145),rect(487,98,511,145),rect(582,98,605,145),
+        rect(355,99,361,206),rect(422,100,429,206),rect(503,100,519,206),rect(584,101,588,206)],
+      wind:.145,rate:1.28,brightness:2.05},
+    29:{sky:[[80,121,99,96,132,78,185,41,269,29,456,21,572,26,635,39,635,197,625,198,625,267,80,267]],
+      cover:[rect(79,35,180,270),rect(208,23,216,269),rect(282,22,302,269),rect(366,18,375,269),
+        rect(440,18,450,269),rect(514,18,522,66),rect(580,22,587,66),rect(604,20,623,270),
+        rect(78,101,289,111),rect(178,157,285,168),rect(177,211,445,221),rect(302,79,449,88),
+        rect(446,60,604,68),rect(622,80,635,90),rect(178,242,208,262)],wind:.17,rate:1.13,brightness:1.8},
+    30:{sky:[arch(280,66,47,190),arch(415,66,47,190),arch(550,66,46,190)],
+      cover:[rect(228,62,605,70),rect(228,147,605,155),rect(277,23,284,194),
+        rect(410,23,418,194),rect(546,23,554,194)],rate:1.06,brightness:1.72},
     22:{sky:[[0,9,47,19,40,77,0,71],[54,21,181,40,173,100,52,84],[187,42,278,55,273,111,179,101],
         [51,91,169,108,167,122,51,115],[178,109,272,119,261,227,245,227,231,127,178,122],
         [294,57,381,55,380,112,289,112],[288,120,380,120,378,228,275,228],
@@ -98,7 +119,7 @@ const weather=(()=>{
     const box=[l-3,r+12,t,b];
     limits.set(shapes,box);return box
   }
-  const tiles=[0,3,4,8,9,11,15,16,17,18,20,21,22,"rain"];
+  const tiles=[0,3,4,8,9,11,15,16,17,18,20,21,22,"rain",24,25,29,30];
   // Composite once at source resolution. The second buffer is reserved for
   // thumbnails, so opening the map never evicts or alters the active view.
   // No readback of local files, so file:// works too.
@@ -138,7 +159,14 @@ const weather=(()=>{
     return {start:(i+rand())*W/frontCount,phase:rand(),speed:735+depth*295,
       length:Math.round(25+depth*16),wide:depth>.24,light:.58+.30*rand()}
   });
-  function marketForeground(c,t,wind){
+  // The same front moves through every district. Keep the integrated motion
+  // of each drop continuous as wind and density change. Half the drops
+  // form the steady rain and the rest fade in and out with the showers.
+  function front(t){
+    const gust=Math.sin(t*.107+.74)*.68+Math.sin(t*.315+.7)*.32;
+    return {strength:.79+.39*gust,wind:.025*gust+.009*Math.sin(t*.83)}
+  }
+  function marketForeground(c,t,wind,strength){
     const height=c.canvas.height,width=W+8;
     c.save();
     c.fillStyle='#ddf6ff';
@@ -146,15 +174,16 @@ const weather=(()=>{
     for(const d of frontDrops){
       // Fall at a fixed velocity, even on a small screen. Wrap offscreen
       // so the start of the next trail is never visible mid-frame.
+      const light=Math.min(1,d.light*(.47+.53*strength));
       const span=height+d.length,fall=t*d.speed;
       const y=Math.floor((d.phase*span+fall)%span)-d.length;
       const x=Math.floor(((d.start-fall*fields[1].wind)%width+width)%width);
       for(let j=0;j<d.length;j+=step){
         const k=j/d.length;
-        c.globalAlpha=d.light*(.23+.72*k);
+        c.globalAlpha=light*(.23+.72*k);
         c.fillRect(x-Math.floor(j/step),y+j,d.wide&&k>.23?2:1,Math.min(step,d.length-j))
       }
-      c.globalAlpha=d.light;
+      c.globalAlpha=light;
       c.fillRect(x-Math.floor((d.length-1)/step),y+d.length-2,d.wide?2:1,2)
     }
     c.restore()
@@ -194,13 +223,13 @@ const weather=(()=>{
   }
   // Slow rivulets on the outer face of the glass, in front of the traffic.
   // Each catches the city lights briefly, leaves a thin track and fades.
-  function windowBeads(c,t){
+  function windowBeads(c,t,left=231,top=42,width=265,height=124){
     c.save();
     for(let i=0;i<31;i++){
       const [u,v,phase,d]=drops[81+i];
       const cycle=t/(2.2+3.1*d)+phase,p=cycle%1;
-      const x=Math.floor(231+((u/W+.37*Math.floor(cycle))%1)*265);
-      const y=Math.floor(42+v*124+(18+d*33)*p*p);
+      const x=Math.floor(left+((u/W+.37*Math.floor(cycle))%1)*width);
+      const y=Math.floor(top+v*height+(18+d*33)*p*p);
       const light=Math.sin(p*Math.PI)*(.38+d*.4);
       const size=2+Math.floor(p*(5+19*d));
       c.fillStyle=x>330&&x<372?'#ffc2f5':'#b3e4ff';
@@ -211,19 +240,21 @@ const weather=(()=>{
     }
     c.restore()
   }
+  const paneBeads={8:[341,65,215,155],16:[],17:[366,40,190,170],18:[336,87,358,146],
+    21:[0,54,221,157],24:[278,31,316,204],25:[278,103,333,70],29:[185,36,420,201],30:[231,42,368,113]};
   function paint(c,id,t,near=false){
     const field=fields[id];
     if(!field||(near&&!field.near))return;
     const height=c.canvas.height;
     c.save();c.scale(1,height/H);
-    const town=!!field.near,wind=(field.wind??.085)+.012*Math.sin(t*.91);
+    const air=front(t),town=!!field.near,wind=(field.wind??.085)+air.wind;
     // Clip the last stretch of a drop too, so no distant splash crosses a cabinet.
     clip(c,field,near);
     if(!near)impacts(c,id,t,wind);
     c.scale(1,H/height);
     const market=id===1;
     const density=near?(market?165:78):town?440:505;
-    const count=Math.floor(density*(field.rate||1));
+    const full=density*(field.rate||1),count=Math.ceil(full*(.65+.35*air.strength));
     const offset=id==='rain'?0:id*71;
     const [left,right,top,bottom]=bounds(near?field.near:field.sky);
     const low=top*height/H-30,high=bottom*height/H+1;
@@ -236,7 +267,8 @@ const weather=(()=>{
       const x=Math.floor((x0+W-y*wind)%W);
       if(x<left||x>right||y<low||y>high)continue;
       const len=Math.round((near?10:4)+depth*(near?11:7)+(market?(near?6:3):id===16?4:0));
-      const alpha=((near?.14:.09)+s*(near?.27:.2))*(field.brightness||1);
+      const fade=Math.min(1,(count-i)/12);
+      const alpha=Math.min(1,((near?.14:.09)+s*(near?.27:.2))*(field.brightness||1)*air.strength*fade);
       // Broader tips still read as drops when the canvas is scaled down.
       const wide=(near&&market&&depth>.56)||(id===16&&depth>.81);
       c.globalAlpha=alpha*.64;
@@ -247,13 +279,13 @@ const weather=(()=>{
       c.globalAlpha=alpha;
       c.fillRect(x-Math.floor((len-1)/step),y+len-1,wide?2:1,1)
     }
-    if(id===16){
+    if(paneBeads[id]){
       c.scale(1,height/H);
-      windowBeads(c,t)
+      windowBeads(c,t,...paneBeads[id])
     }
     c.restore();
     // The street masks end here. The HUD is drawn above the scene canvas.
-    if(market&&near)marketForeground(c,t,wind)
+    if(market&&near)marketForeground(c,t,wind,air.strength)
   }
   return {W,H,fields,clip,tiles,separate,paint}
 })();

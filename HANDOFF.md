@@ -1,5 +1,14 @@
 # The Alibi Engine.
 
+## Living City · 1 January 2027.
+
+- Load city.js before the first scene. stageLayers draws the city behind machinery, characters and the foreground. All effects use the existing scene clock. Keep room changes and restores wired to resetLayers. Never store an animation timer in a save.
+- Sketch masks in the 832 × 466 source view. The display canvas is 832 × 468. Rebuild assets/weather.webp with node tools/weather.cjs after editing the glazing in weather.js. The atlas now has five rows, including the exchange, kitchen, pilot house and bathing hall. The same shower and wind travel between rooms.
+- The lighthouse takes twelve seconds per rotation. Keep the beams on Skybridge in separate lanes. The press and dispatch capsule fire when their story flags first change. Inspection responses use nightAction after inventory validation. Audio and the three return signals share their strike times in night.js.
+- Pax uses 64% of the former scale about the welding contact at (584, 259). Align her head, arm and facial overlays together. Her dialogue and the other single-step remarks have no page count. Replay remains on keyboard, gamepad and in the conversation log.
+- Run node test/city.cjs with the same Playwright and Chrome setup as test/browser.cjs. It checks all 218 hit areas for overlap and accessibility, tests 80 independent art coordinates in each of three viewports and verifies motion, rest states and dialogue chrome. Keep tests independent of the hit area definitions.
+- Story IDs, saves, English recordings and the desktop profile are unchanged. Rebuild the desktop package to include this release.
+
 ## Pax Repairs · 29 December 2026.
 
 - Room 16 has clean glass in assets/16.webp. The two near vehicles and distant commuters use the same window outline as rain. Traffic is independent of the Rain setting. Reduce motion removes the moving layers. Rebuild the weather atlas with node tools/weather.cjs after changing the window or plate.

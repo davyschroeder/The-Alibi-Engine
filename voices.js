@@ -112,7 +112,7 @@ const voices=(()=>{
           if(id!==job)return;
           stop();
           const status=$('#voiceStatus');
-          if(status)status.textContent='Audio unavailable · tap to retry'
+          if(status)status.textContent='Audio unavailable'
         }
       }
       next();return

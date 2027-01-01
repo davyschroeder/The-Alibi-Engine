@@ -42,7 +42,7 @@ function oval(c,x,y,w,h,col){
   c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
 }
 let engaged=0,emphasis=0,animationTick=0,taken=null,lockerAt=-10;
-function resetLayers(){emphasis=engaged=0;animationTick=enteredAt=elapsed;taken=null;raisedAt=doorsAt=printAt=lockerAt=-10}
+function resetLayers(){livingCity.reset();emphasis=engaged=0;animationTick=enteredAt=elapsed;taken=null;raisedAt=doorsAt=printAt=lockerAt=-10}
 function poseFor(n,t){
   const [,x]=speakers[n],who=state.chat?.lines[state.chat.index]?.[0];
   const talking=speakers[n][0]===who&&mouthAt(t,who)>0;
@@ -112,6 +112,13 @@ function company(c,n,t,still=false){
       stroke(c,247,311,285,308,'#c68b52',2)
     }
   }else{
+    // The welding tip is fixed on the workpiece. Scale the entire rig,
+    // including the face overlays, about that contact in source pixels.
+    if(n===16){
+      c.translate(584,259);c.scale(.64,.64);c.translate(-584,-259);
+      // The short apron cutout ends just above the bench after scaling.
+      c.fillStyle='#252535';c.fillRect(512,248,52,36)
+    }
     const [nx,ny,ax,ay,bx,by,amount]=bones[n];
     const pose=still?{head:0,arm:0,sway:0,reach:0,lift:0}:poseFor(n,t);
     if(n===2||n===15){c.beginPath();c.rect(0,0,832,n===2?225:259);c.clip()}
@@ -162,6 +169,7 @@ function stillScene(n,bg){
 }
 function stageLayers(n,t,bg){
   ctx.save();ctx.scale(1,468/466);
+  if(!settings.reduced)livingCity.draw(n,t,bg);
   machinery(ctx,n,t,settings.reduced);
   if(!settings.reduced)streetLife(n,t,bg);
   company(ctx,n,t,settings.reduced);
@@ -194,6 +202,7 @@ function liftObject(key){
   if(key==='access')raisedAt=elapsed;
   if(key==='ride')doorsAt=elapsed;
   if(key==='printed')printAt=elapsed;
+  if(key==='dispatch')livingCity.launch(elapsed);
   if(settings.reduced)return;
   if(key==='locker')lockerAt=elapsed;
   for(const [id] of areas[state.room]){
@@ -353,7 +362,7 @@ function rotor(bg,x,y,rx,ry,angle){
 }
 const flightLanes={
   0:[361,516,95,118],8:[363,532,152,164],
-  14:[168,487,185,155],15:[245,531,193,166],
+  14:[168,487,185,155],
   17:[382,536,132,110],18:[489,650,123,136],20:[137,278,186,165]
 };
 function airTraffic(n,t){
@@ -533,8 +542,9 @@ function streetLife(n,t,bg){
     }
     case 2:{
       const y=162+Math.round(30*(1+sine));
+      ctx.beginPath();ctx.moveTo(143,162);ctx.lineTo(220,162);ctx.lineTo(248,225);ctx.lineTo(172,225);ctx.clip();
       ctx.globalCompositeOperation='lighter';halo(201,y,'42fdf6',57,.32,.11);
-      ctx.fillStyle='#90fffe84';ctx.fillRect(159,y,80,1);
+      ctx.fillStyle='#90fffe84';ctx.fillRect(140,y,110,1);
       break
     }
     case 3:{
@@ -545,7 +555,7 @@ function streetLife(n,t,bg){
       }break
     }
     case 4:
-      flicker(240,195,.8,t);flicker(80,344,1.1,t);break;
+      flicker(239,208,.61,t);flicker(80,344,1.1,t);break;
     case 6:
       if(attention==='film'&&state.chat&&knows('original')){
         for(const x of [692,767])rotor(bg,x,x===692?252:273,16,19,t*2)
@@ -557,15 +567,8 @@ function streetLife(n,t,bg){
         halo(416+Math.cos(a)*73,88+Math.sin(a)*74,'ff492a',19,.76);
         ctx.fillStyle='#ffc49a';ctx.fillRect(Math.round(415+Math.cos(a)*73),Math.round(87+Math.sin(a)*74),2,3)
       }break;
-    case 9:
-      for(const [x,y] of [[135,351],[149,353],[166,349],[193,346],[222,347],[103,354]])flicker(x,y,.9,t);
-      break;
     case 10:
       ctx.globalCompositeOperation='lighter';
-      for(let i=0;i<16;i++){
-        const x=333+i*15+7*Math.sin(t+i),y=359+Math.sin(i*31+t)*5;
-        ctx.fillStyle=i%3?'#ffc88677':'#a9dfee77';ctx.fillRect(Math.floor(x),Math.floor(y),6,1)
-      }
       halo(500,167,'ff3b15',17,.45+.25*sine);break;
     case 11:
       ctx.globalCompositeOperation='lighter';
@@ -606,12 +609,6 @@ function streetLife(n,t,bg){
     case 19:
       for(const [x,y] of [[624,279],[645,271],[655,270],[669,262],[684,258],[703,239],[718,253],[728,240],[751,226],[769,211],[722,293],[773,288],[798,282]])flicker(x,y,.9,t);
       break;
-    case 20:
-      ctx.globalCompositeOperation='lighter';
-      for(const left of [121,558]){
-        const x=left+(t*130%163);
-        halo(x,225,'67beff',24,.23,1.5);ctx.fillStyle='#7faefb';ctx.fillRect(x,225,5,1)
-      }break;
     case 22:
       if(f('powered')){
         ctx.globalCompositeOperation='lighter';
@@ -686,6 +683,7 @@ function machinery(c,n,t,still){
     c.save();c.beginPath();c.rect(l,0,r-l,466);c.clip();
     if(weather.fields[n])weather.clip(c,weather.fields[n],false);
     c.translate(still?0:Math.round((l+r-w)/2-x+(r-l+w*1.1)*u),Math.round(3*wave(1.7,y)));
+    if(dir>0){c.translate(x*2+w,0);c.scale(-1,1)}
     draw(key);
     if(!still){
       c.globalCompositeOperation='lighter';
@@ -724,7 +722,7 @@ function machinery(c,n,t,still){
     case 10:
       c.save();c.translate(0,Math.round(1.65*wave(1.47)));
       pivot(c,427,120,.009*wave(1.27));draw('ferry');c.restore();draw('pier');break;
-    case 12:car('skiff',370,592,10,.4,1);car('farCar',374,586,14,.62,-1);break;
+    case 12:car('skiff',260,608,10,.4,1);car('farCar',260,608,14,.62,-1);break;
     case 15:{
       const tilt=still?0:.19*wave(.84)+.12;
       c.save();pivot(c,186,46,tilt);draw('camera');

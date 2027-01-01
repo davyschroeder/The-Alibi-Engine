@@ -33,7 +33,9 @@ async function check(){
     await p.locator('.voicing .chat').waitFor();
     const downloads=count;
     assert.ok(count>=recordCount());
-    await press('repeat');await press('advance');
+    assert.equal(await p.locator('.chat .listen').count(),0);
+    assert.equal(await p.locator('.speech .micro').textContent(),'1 / 2');
+    await p.keyboard.press('r');await press('advance');
     await p.locator('.voicing .chat').waitFor();
     await press('advance');
     await press('pause');await press('settings');await press('cast');
